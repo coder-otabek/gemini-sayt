@@ -1,286 +1,309 @@
-<!doctype html>
+{% extends 'base.html' %}
 {% load static %}
-<html lang="uz">
-<head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>{{ home.page_title }}</title>
-    <meta name="description" content="Professional veb-dasturlash xizmatlari va portfolio."/>
 
-    <link rel="icon" href="{{ home.icon.url }}" type="image/png"/>
+{% block content %}
+{# ============ HERO ============ #}
+<section id="home" class="hero">
+    <div class="hero__grid-bg" aria-hidden="true"></div>
+    <div class="hero__glow hero__glow--violet" aria-hidden="true"></div>
+    <div class="hero__glow hero__glow--teal" aria-hidden="true"></div>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet"/>
-
-    <link rel="stylesheet" href="{% static 'css/style.css' %}"/>
-</head>
-
-<body>
-
-<header class="header" id="header">
-    <div class="container header__inner">
-        {% if user.is_authenticated %}
-        <a class="logo" href="#home">
-            {{ home.logo }}<span class="logo__dot">.</span>
-        </a>
-        {% else %}
-        <a class="logo" href="/register/">
-            {{ home.logo }}<span class="logo__dot">.</span>
-        </a>
-        {% endif %}
-
-        <div class="header__actions">
-
-            <nav class="nav" id="nav-menu">
-                <ul class="nav__list">
-                    {% if user.is_authenticated %}
-                    <li><a href="#home" class="nav__link">Asosiy</a></li>
-                    <li><a href="#about" class="nav__link">Men haqimda</a></li>
-                    <li><a href="#portfolio" class="nav__link">Portfolio</a></li>
-                    <li><a href="#contact" class="nav__link">Bog'lanish</a></li>
-
-                    <hr>
-                    <li>
-                        <a href="{% url 'profile' %}"
-                           class="nav__link {% if request.resolver_match.url_name == 'profile' %}active-link{% endif %}">
-                            Profil
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{% url 'logout' %}" class="nav__link" style="color: #ff453a;">Chiqish</a>
-                    </li>
-                    {% else %}
-                    <li>
-                        <a href="{% url 'register' %}"
-                           class="nav__link {% if request.resolver_match.url_name == 'register' %}active-link{% endif %}">
-                            Ro'yxatdan o'tish
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{% url 'login' %}"
-                           class="nav__link {% if request.resolver_match.url_name == 'login' %}active-link{% endif %}">
-                            Kirish
-                        </a>
-                    </li>
-                    {% endif %}
-                </ul>
-                <button class="nav__close" id="nav-close">&times;</button>
-            </nav>
-
-            <button class="theme-toggle" id="theme-button" aria-label="Toggle Theme">
-                <svg class="theme-icon sun" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
-                </svg>
-                <svg class="theme-icon moon" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                     style="display: none;">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
-                </svg>
-            </button>
-
-            <div class="nav__toggle" id="nav-toggle">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg>
-            </div>
-        </div>
+    {# Fonda suzib yuruvchi kod belgilari #}
+    <div class="glyphs" aria-hidden="true">
+        <span class="glyph c-violet" style="--x:3%;--y:9%;--d:0s;--p:.6">{ }</span>
+        <span class="glyph c-amber" style="--x:44%;--y:10%;--d:1.2s;--p:.3">&lt;/&gt;</span>
+        <span class="glyph c-teal" style="--x:12%;--y:82%;--d:2.4s;--p:.8">=&gt;</span>
+        <span class="glyph c-violet" style="--x:52%;--y:88%;--d:.8s;--p:.5">;</span>
+        <span class="glyph c-amber" style="--x:93%;--y:14%;--d:1.8s;--p:.4">( )</span>
+        <span class="glyph c-teal" style="--x:96%;--y:72%;--d:3s;--p:.7">[ ]</span>
     </div>
-</header>
 
-<main>
-    <section id="home" class="section hero">
-        <div class="hero__bg-glow"></div>
+    <div class="container hero__inner">
+        <div class="hero__content">
+            <div class="status-pill reveal">
+                <span class="status-dot"></span>
+                <span class="mono">~/{{ home.logo|default:"dev"|lower }} $</span> ochiq loyihalar uchun tayyorman
+            </div>
 
-        <div class="container hero__grid">
-            <div class="hero__content" data-aos="fade-up">
-                <div class="badge-wrapper">
-                    <span class="badge">🚀 {{ home.job }}</span>
-                </div>
-                <h1 class="hero__title">
-                    Men, <br>
-                    <span class="text-gradient">{{ home.full_name|title }}</span></h1>
-                <h1 class="hero__title"> {{ home.job }}man</h1>
-                <p class="hero__text">
-                    {{ home.description }}
-                </p>
+            <h1 class="hero__title reveal">
+                <span class="hero__hello mono">&lt;h1&gt; Salom, men</span>
+                <span class="hero__name">{{ home.full_name|default:"Dasturchi"|title }}</span>
+                <span class="hero__role">
+                    <span class="typed" id="typed" data-words="{{ home.job|default:'Dasturchi' }}|{{ home.language|default:'Python' }}|Blog muallifi|Muammo yechuvchi"></span><span class="typed-caret">|</span>
+                </span>
+            </h1>
+
+            <p class="hero__text reveal">{{ home.description }}</p>
+
+            <div class="hero__buttons reveal">
                 {% if user.is_authenticated %}
-                <div class="hero__buttons">
-                    <a class="btn btn--primary" href="#contact">
-                        Men bilan bog'lanish
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2">
-                            <path d="M5 12h14M12 5l7 7-7 7"/>
-                        </svg>
-                    </a>
-                    <a class="btn btn--secondary" href="#portfolio">Ishlarimni ko'rish</a>
-                </div>
+                <a class="btn btn--primary" href="#contact" data-happy>
+                    Men bilan bog'lanish
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+                <a class="btn btn--ghost" href="{% url 'blog_list' %}" data-happy><span class="mono c-teal">./</span>blogni o'qish</a>
                 {% else %}
-                <div class="hero__buttons">
-                    <a class="btn btn--primary" href="/register/">
-                        Saytdan foydalanish
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                             stroke-width="2">
-                            <path d="M5 12h14M12 5l7 7-7 7"/>
-                        </svg>
-                    </a>
-                    <a class="btn btn--secondary" href="/register/">Ishlarimni ko'rish</a>
-                </div>
+                <a class="btn btn--primary" href="{% url 'register' %}" data-happy>
+                    Saytdan foydalanish
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+                <a class="btn btn--ghost" href="{% url 'login' %}" data-happy><span class="mono c-teal">./</span>kirish</a>
                 {% endif %}
             </div>
 
-            <div class="hero__img-wrapper" data-aos="fade-left" data-aos-delay="200">
-                <div class="img-box floating-anim">
-                    <img src="{{ home.photo.url }}" alt="{{ home.full_name }}" class="hero__img">
-
-                    <div class="float-card glass-card">
-                        <div class="float-card__icon">
-                            <svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="#3b82f6"
-                                 stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="7 18 1 12 7 6"></polyline>
-                                <polyline points="23 6 29 12 23 18"></polyline>
-                                <line x1="17" y1="4" x2="13" y2="20"></line>
-                            </svg>
-                        </div>
-                        <div class="float-card__info">
-                            <strong>{{ home.job }}</strong>
-                            <span>{{ home.language }}</span>
-                        </div>
-                    </div>
+            {# Mini terminal #}
+            <div class="terminal hero__terminal reveal">
+                <div class="terminal__bar">
+                    <span class="dot dot--r"></span><span class="dot dot--y"></span><span class="dot dot--g"></span>
+                    <span class="terminal__title mono">zsh — portfolio</span>
+                </div>
+                <div class="terminal__body mono" id="hero-terminal"
+                     data-lines='[["whoami","{{ home.full_name|default:"dev"|escapejs }}"],["cat stack.txt","{{ home.language|default:"Python, Django"|escapejs }}"],["git status","On branch main — har kuni yangi commit ✨"]]'>
+                    <noscript>
+                        <div><span class="c-teal">➜</span> whoami</div>
+                        <div class="t-out">{{ home.full_name }}</div>
+                    </noscript>
                 </div>
             </div>
         </div>
-    </section>
-    {% if user.is_authenticated %}
-    <section id="about" class="section about">
-        <div class="container about__grid">
-            <div class="about__img-wrapper" data-aos="fade-right">
-                <div class="img-frame">
-                    <img src="{{ about.photo.url }}" alt="About Me" class="about__img">
+
+        {# ===== Spatial scene: qatlamli 3D avatar (iPhone "spatial scene" uslubida) ===== #}
+        <div class="hero__visual">
+            <div class="scene" id="scene" aria-label="{{ home.full_name|default:'Dasturchi' }} — 3D avatar">
+                <div class="scene__inner" id="scene-inner">
+
+                    {# 1. Orqa fon: nur, panjara, bokeh #}
+                    <div class="layer layer--bg" data-depth="0.15" aria-hidden="true">
+                        <div class="scene__halo"></div>
+                        <div class="scene__grid"></div>
+                        <span class="bokeh" style="--x:18%;--y:22%;--s:10px"></span>
+                        <span class="bokeh" style="--x:82%;--y:30%;--s:6px"></span>
+                        <span class="bokeh" style="--x:70%;--y:12%;--s:8px"></span>
+                        <span class="bokeh" style="--x:12%;--y:62%;--s:5px"></span>
+                    </div>
+
+                    {# 2. Orqa kod oynalari #}
+                    <div class="layer layer--back" data-depth="0.4" aria-hidden="true">
+                        <div class="holo holo--editor holo--a">
+                            <div class="holo__bar"><i></i><i></i><i></i></div>
+                            <div class="holo__lines">
+                                <b style="--w:40%;--c:var(--violet)"></b><b style="--w:70%;--c:var(--amber)"></b>
+                                <b style="--w:55%;--c:var(--teal)"></b><b style="--w:30%;--c:var(--violet)"></b>
+                                <b style="--w:62%;--c:var(--amber)"></b>
+                            </div>
+                        </div>
+                        <div class="holo holo--brace holo--b c-violet">{ }</div>
+                        <div class="holo holo--brace holo--c c-amber">&lt;/&gt;</div>
+                    </div>
+
+                    {# 3. Odam: tana (nafas oladi) + bosh (sichqonchaga buriladi) + ko'zlar #}
+                    <div class="layer layer--person" data-depth="0.75">
+                        <div class="person" id="person">
+                            <img src="{% static 'img/avatar/body.webp' %}" alt="" class="person__body" width="928" height="1152" draggable="false">
+                            <div class="person__head" id="head">
+                                <div class="person__head-breath">
+                                    <img src="{% static 'img/avatar/head.webp' %}" alt="" class="person__head-img" width="928" height="1152" draggable="false">
+                                    <div class="eye-slot eye-slot--l" style="--eye-mask:url('{% static 'img/avatar/eye-l.png' %}')">
+                                        <span class="iris"><span class="iris__glint"></span></span><span class="lid"></span>
+                                    </div>
+                                    <div class="eye-slot eye-slot--r" style="--eye-mask:url('{% static 'img/avatar/eye-r.png' %}')">
+                                        <span class="iris"><span class="iris__glint"></span></span><span class="lid"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {# 4. Old qatlam: neon kod bezaklari #}
+                    <div class="layer layer--front" data-depth="1.25" aria-hidden="true">
+                        <div class="holo holo--term holo--d">
+                            <div class="holo__bar"><i></i><i></i><i></i></div>
+                            <div class="holo__term mono"><span class="c-teal">&gt;_</span><span class="blink">▍</span></div>
+                        </div>
+                        <div class="holo holo--brace holo--e c-teal">;</div>
+                        <div class="holo holo--badge holo--f mono">py</div>
+                        <div class="holo holo--badge holo--g mono">JS</div>
+                        <div class="laptop"><div class="laptop__glow"></div></div>
+                    </div>
+
+                    {# 5. Eng oldi: ma'lumot kartochkalari #}
+                    <div class="layer layer--ui" data-depth="1.6">
+                        <div class="chip chip--code mono">
+                            <span class="c-violet">const</span> dev = <span class="c-amber">"{{ home.job|default:'developer'|lower }}"</span>;
+                        </div>
+                        <div class="chip chip--stack">
+                            <span class="chip__icon mono">&lt;/&gt;</span>
+                            <span>
+                                <strong>{{ home.job|default:"Developer" }}</strong>
+                                <small>{{ home.language|default:"Python · Django" }}</small>
+                            </span>
+                        </div>
+                    </div>
                 </div>
             </div>
+            <p class="scene__hint mono" id="scene-hint"><span class="c-teal">●</span> sichqonchani qimirlating</p>
+        </div>
+    </div>
 
-            <div class="about__content" data-aos="fade-left">
-                <h2 class="section__title">Men haqimda</h2>
-                <h3 class="section__subtitle">{{ about.title|capfirst }}</h3>
-                <p class="text-muted">{{ about.description }}</p>
+    <a href="#about" class="scroll-hint mono" aria-label="Pastga">scroll ↓</a>
+</section>
 
-                <div class="skills-grid">
+{# ============ STACK MARQUEE ============ #}
+<div class="marquee" aria-hidden="true">
+    <div class="marquee__track" id="marquee" data-items="{{ home.language|default:'Python, Django, JavaScript, HTML, CSS, Git' }}{% if about %}{% for s in about.skill_set.all %}, {{ s.skill }}{% endfor %}{% endif %}"></div>
+</div>
+
+{% if user.is_authenticated %}
+
+{# ============ ABOUT ============ #}
+<section id="about" class="section">
+    <div class="container">
+        <header class="section__head reveal">
+            <span class="section__kicker mono">02. <span class="c-muted">// men haqimda</span></span>
+            <h2 class="section__title">{{ about.title|default:"Men haqimda"|capfirst }}</h2>
+        </header>
+
+        <div class="about__grid">
+            <div class="editor reveal">
+                <div class="editor__tabs mono">
+                    <span class="editor__tab is-active"><span class="c-amber">●</span> about_me.py</span>
+                    <span class="editor__tab">skills.json</span>
+                </div>
+                <pre class="editor__code mono"><code><span class="ln">1</span><span class="c-violet">class</span> <span class="c-amber">Developer</span>:
+<span class="ln">2</span>    <span class="c-violet">def</span> <span class="c-teal">__init__</span>(self):
+<span class="ln">3</span>        self.name = <span class="c-green">"{{ home.full_name|default:'dev' }}"</span>
+<span class="ln">4</span>        self.role = <span class="c-green">"{{ home.job|default:'developer' }}"</span>
+<span class="ln">5</span>        self.stack = <span class="c-green">"{{ home.language|default:'python' }}"</span>
+<span class="ln">6</span>        self.location = <span class="c-green">"{{ home.address|default:'Uzbekistan' }}"</span>
+<span class="ln">7</span>
+<span class="ln">8</span>    <span class="c-violet">def</span> <span class="c-teal">say_hi</span>(self):
+<span class="ln">9</span>        <span class="c-violet">return</span> <span class="c-green">"Kod — bu mening tilim 💜"</span><span class="editor__caret"></span></code></pre>
+                {% if about.photo %}
+                <img src="{{ about.photo.url }}" alt="" class="editor__photo">
+                {% endif %}
+            </div>
+
+            <div class="about__content reveal">
+                <p class="about__text">{{ about.description|linebreaksbr }}</p>
+
+                <div class="skills">
                     {% for skill in about.skill_set.all %}
-                    <div class="skill-card">
-                        <div class="skill-icon">{{ skill.emoji }}</div>
-                        <h4>{{ skill.skill }}</h4>
-                        <p>{{ skill.description }}</p>
-                    </div>
+                    <article class="skill-card" data-happy>
+                        <div class="skill-card__icon">{{ skill.emoji|default:"⚡" }}</div>
+                        <div>
+                            <h3 class="skill-card__title">{{ skill.skill }}</h3>
+                            <p class="skill-card__text">{{ skill.description }}</p>
+                        </div>
+                    </article>
                     {% endfor %}
                 </div>
             </div>
         </div>
-    </section>
+    </div>
+</section>
 
-    <section id="portfolio" class="section portfolio bg-alt">
-        <div class="container">
-            <div class="section__header center" data-aos="fade-up">
-                <h2 class="section__title">So'nggi Loyihalar</h2>
+{# ============ BLOG ============ #}
+<section id="blog" class="section section--alt">
+    <div class="container">
+        <header class="section__head section__head--row reveal">
+            <div>
+                <span class="section__kicker mono">03. <span class="c-muted">// so'nggi maqolalar</span></span>
+                <h2 class="section__title">Blog &amp; loyihalar</h2>
             </div>
+            <a href="{% url 'blog_list' %}" class="link-arrow mono">barchasi ({{ blogs_count }}) →</a>
+        </header>
 
-            <div class="projects-grid">
-                {% for blog in blogs %}
-                <article class="project-card" data-aos="fade-up" data-aos-delay="100">
-                    <div class="project-card__thumb">
-                        <img src="{{ blog.photo.url }}" alt="Project One">
-                        <div class="overlay">
-                            <a href="{% url 'blog' blog.id %}" class="btn btn--white">Batafsil</a>
-                        </div>
-                    </div>
-                    <div class="project-card__body">
-                        <span class="category">{{ blog.category }}</span>
-                        <h3 class="project-title">{{ blog.title }}</h3>
-                    </div>
-                </article>
-                {% endfor %}
-            </div>
-        </div>
-    </section>
-
-    <section id="contact" class="section contact">
-        <div class="container contact__grid">
-            <div class="contact__info" data-aos="fade-right">
-                <h2 class="section__title">Bog'lanish</h2>
-                <p class="text-muted mb-30">Loyihangizni muhokama qilishga tayyorman. <br> So'rov qoldiring va men siz
-                    bilan bog'lanaman.</p>
-
-                <div class="contact__list">
-                    <div class="contact__item">
-                        <div class="icon-box">📍</div>
-                        <div>
-                            <h5>Manzil</h5>
-                            <p>{{ home.address}}</p>
-                        </div>
-                    </div>
-                    <div class="contact__item">
-                        <div class="icon-box">📧</div>
-                        <div>
-                            <h5>Email</h5>
-                            <a href="mailto:{{ home.email }}">{{ home.email }}</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="contact__form-wrapper" data-aos="fade-left">
-                <form class="form" method="post">
-                    {% csrf_token %}
-                    <div class="form__group">
-                        <label for="name">Ismingiz</label>
-                        {{ form.full_name }}
-                        <!--                        <input type="text" id="name" name="name" class="form__input" placeholder="Ism familiya">-->
-                    </div>
-                    <div class="form__group">
-                        <label for="email">Email</label>
-                        {{ form.email }}
-                        <!--                        <input type="email" id="email" name="email" class="form__input" placeholder="example@mail.com">-->
-                    </div>
-                    <div class="form__group">
-                        <label for="message">Xabar</label>
-                        <!--                        <textarea id="message" name="message" class="form__input" rows="4"-->
-                        <!--                                  placeholder="Loyihangiz haqida yozing..."></textarea>-->
-                        {{ form.message }}
-                    </div>
-                    <button type="submit" class="btn btn--primary btn--full btn--animate">
-                        Xabarni Yuborish
-                    </button>
-                </form>
-            </div>
-        </div>
-    </section>
-    {% endif %}
-</main>
-{% if user.is_authenticated %}
-<footer class="footer">
-    <div class="container footer__content">
-        <div class="footer__left">
-            <span class="brand">{{ home.logo }}.</span>
-            <p class="copyright">© 2026 Barcha huquqlar himoyalangan.</p>
-        </div>
-        <div class="footer__right">
-            {% for link in home.homelink_set.all %}
-            <a href="{{ link.url }}" class="social-link">{{ link.title|capfirst }}</a>
+        <div class="posts">
+            {% for blog in blogs %}
+                {% include 'partials/post-card.html' %}
             {% empty %}
-            <span>Linklar mavjud emas</span>
+                <div class="empty mono"><span class="c-teal">$</span> ls posts/ <br><span class="c-muted">— hozircha maqola yo'q, tez orada…</span></div>
             {% endfor %}
         </div>
     </div>
-</footer>
-{% endif %}
-<script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
-<script src="{% static 'js/main.js' %}"></script>
+</section>
 
-</body>
-</html>
+{# ============ CONTACT ============ #}
+<section id="contact" class="section">
+    <div class="container contact__grid">
+        <div class="contact__info reveal">
+            <span class="section__kicker mono">04. <span class="c-muted">// bog'lanish</span></span>
+            <h2 class="section__title">Keling, birga <span class="text-grad">nimadir quramiz</span></h2>
+            <p class="c-muted">Loyihangizni muhokama qilishga tayyorman. So'rov qoldiring — imkon qadar tez javob beraman.</p>
+
+            <ul class="contact__list">
+                {% if home.address %}
+                <li class="contact__item">
+                    <span class="contact__icon">📍</span>
+                    <span><small class="mono c-muted">location</small>{{ home.address }}</span>
+                </li>
+                {% endif %}
+                {% if home.email %}
+                <li class="contact__item">
+                    <span class="contact__icon">✉️</span>
+                    <span><small class="mono c-muted">email</small><a href="mailto:{{ home.email }}">{{ home.email }}</a></span>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <div class="terminal contact__terminal reveal">
+            <div class="terminal__bar">
+                <span class="dot dot--r"></span><span class="dot dot--y"></span><span class="dot dot--g"></span>
+                <span class="terminal__title mono">send_message.sh</span>
+            </div>
+            <form class="form terminal__form" method="post" action="/#contact">
+                {% csrf_token %}
+                <div class="form__group">
+                    <label for="name" class="mono"><span class="c-teal">➜</span> ismingiz</label>
+                    {{ form.full_name }}
+                    {% for e in form.full_name.errors %}<span class="form__error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form__group">
+                    <label for="email" class="mono"><span class="c-teal">➜</span> email</label>
+                    {{ form.email }}
+                    {% for e in form.email.errors %}<span class="form__error">{{ e }}</span>{% endfor %}
+                </div>
+                <div class="form__group">
+                    <label for="message" class="mono"><span class="c-teal">➜</span> xabar</label>
+                    {{ form.message }}
+                    {% for e in form.message.errors %}<span class="form__error">{{ e }}</span>{% endfor %}
+                </div>
+                <button type="submit" class="btn btn--primary btn--full" data-happy>
+                    <span class="mono">$ ./yuborish</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                </button>
+            </form>
+        </div>
+    </div>
+</section>
+
+{% else %}
+
+{# ============ MEHMONLAR UCHUN ============ #}
+<section class="section">
+    <div class="container">
+        <div class="locked reveal">
+            <div class="locked__code mono" aria-hidden="true">
+                <div><span class="c-violet">if</span> (!user.isLoggedIn) {</div>
+                <div>&nbsp;&nbsp;<span class="c-teal">showMore</span>(<span class="c-amber">false</span>);</div>
+                <div>}</div>
+            </div>
+            <div class="locked__content">
+                <h2 class="section__title">🔒 Blog, loyihalar va ko'proq</h2>
+                <p class="c-muted">Maqolalar, portfolio va men bilan bog'lanish formasi ro'yxatdan o'tgan foydalanuvchilar uchun ochiq. Bor-yo'g'i 30 soniya.</p>
+                <div class="hero__buttons">
+                    <a class="btn btn--primary" href="{% url 'register' %}" data-happy>Ro'yxatdan o'tish</a>
+                    <a class="btn btn--ghost" href="{% url 'login' %}" data-happy>Menda hisob bor</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endif %}
+{% endblock %}
+
+{% block footer %}
+    {% if user.is_authenticated %}{% include 'partials/footer.html' %}{% endif %}
+{% endblock %}

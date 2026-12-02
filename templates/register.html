@@ -1,37 +1,32 @@
-<!DOCTYPE html>
-{% load static %}
-<html lang="uz" data-theme="light">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ro'yxatdan o'tish • {{ home.logo }}</title>
-    <link rel="icon" href="{{ home.icon.url }}" type="image/png"/>
+{% extends 'base.html' %}
+{% block title %}Ro'yxatdan o'tish • {{ home.logo|default:"dev" }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
 
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-</head>
-<body class="bg-alt">
-<div class="auth-container">
-    <div class="auth-card" data-aos="zoom-in">
-        <a href="/" class="logo mb-30">{{ home.logo }}<span class="logo__dot">.</span></a>
-        <h2>Hisob yaratish</h2>
-        <p class="text-muted">Ma'lumotlaringizni kiriting</p>
+{% block content %}
+<div class="auth">
+    {% include 'partials/auth-side.html' %}
+    <div class="auth__main">
+        <div class="auth-card">
+            <a href="/" class="logo">{% include 'partials/eyes.html' with cls='eyes--logo' %}<span class="logo__text">{{ home.logo|default:"dev" }}</span><span class="logo__cursor">_</span></a>
+            <p class="auth-card__cmd mono"><span class="c-teal">$</span> git init new-account</p>
+            <h1 class="auth-card__title">Hisob yaratish</h1>
+            <p class="c-muted">Ma'lumotlaringizni kiriting</p>
 
-        <form method="post" class="form mt-30">
-    {% csrf_token %}
-    {% for field in form %}
-        <div class="form__group">
-            <label>{{ field.label }}</label>
-            {{ field }}
-            {% if field.errors %}
-                <span style="color: red; font-size: 12px;">{{ field.errors.0 }}</span>
-            {% endif %}
+            <form method="post" class="form">
+                {% csrf_token %}
+                {% for field in form %}
+                <div class="form__group">
+                    <label for="{{ field.id_for_label }}" class="mono">{{ field.label|lower }}</label>
+                    {{ field }}
+                    {% for e in field.errors %}<span class="form__error">{{ e }}</span>{% endfor %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn--primary btn--full" data-happy><span class="mono">$ ro'yxatdan o'tish</span></button>
+            </form>
+            <p class="auth-card__foot">Hisobingiz bormi? <a href="{% url 'login' %}">Kirish</a></p>
         </div>
-    {% endfor %}
-    <button type="submit" class="btn btn--primary btn--full">Ro'yxatdan o'tish</button>
-</form>
-        <p class="auth-footer">Hisobingiz bormi? <a href="/login/">Kirish</a></p>
     </div>
 </div>
-<script src="{% static 'js/main.js' %}"></script>
-</body>
-</html>
+{% endblock %}

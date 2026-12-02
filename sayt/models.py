@@ -54,6 +54,11 @@ class Blog(models.Model):
     def __str__(self):
         return self.title
 
+    @property
+    def reading_time(self):
+        words = len((self.body or '').split())
+        return max(1, round(words / 200))
+
 
 class Contact(models.Model):
     full_name = models.CharField(max_length=50,blank=True,null=True)
@@ -76,33 +81,3 @@ class Profile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} profili"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

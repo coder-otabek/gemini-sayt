@@ -1,0 +1,1 @@
+{% load static %}{% if profile.avatar and profile.avatar.name != 'avatars/default.png' %}<img src="{{ profile.avatar.url }}" alt="Avatar" class="profile__img" id="{{ img_id|default:'avatar' }}">{% else %}<img src="{% static 'img/hero-3d.jpg' %}" alt="Avatar" class="profile__img" id="{{ img_id|default:'avatar' }}">{% endif %}

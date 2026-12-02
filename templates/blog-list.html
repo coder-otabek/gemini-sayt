@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Blog • {{ home.logo|default:"dev" }}{% endblock %}
+
+{% block content %}
+<section class="section page-top">
+    <div class="container">
+        <header class="section__head reveal">
+            <span class="section__kicker mono"><span class="c-teal">$</span> ls ~/blog {% if active_category %}--tag={{ active_category|lower }}{% endif %}{% if query %} | grep "{{ query }}"{% endif %}</span>
+            <h1 class="section__title">Blog <span class="text-grad">&amp; loyihalar</span></h1>
+            <p class="c-muted">Kod, tajriba va loyihalar haqida yozganlarim.</p>
+        </header>
+
+        <form class="toolbar reveal" method="get" role="search">
+            <label class="search">
+                <span class="search__icon mono">⌕</span>
+                <input type="search" name="q" value="{{ query }}" placeholder="Maqola qidirish…  (/)" class="search__input" id="blog-search" autocomplete="off">
+                {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+                <kbd class="search__kbd mono">/</kbd>
+            </label>
+            <div class="tags">
+                <a href="?{% if query %}q={{ query|urlencode }}{% endif %}" class="tag-btn {% if not active_category %}is-active{% endif %}">#hammasi</a>
+                {% for c in categories %}
+                <a href="?category={{ c|urlencode }}{% if query %}&q={{ query|urlencode }}{% endif %}" class="tag-btn {% if active_category|lower == c|lower %}is-active{% endif %}">#{{ c|lower }}</a>
+                {% endfor %}
+            </div>
+        </form>
+
+        <div class="posts">
+            {% for blog in blogs %}
+                {% include 'partials/post-card.html' %}
+            {% empty %}
+                <div class="empty mono">
+                    <span class="c-teal">$</span> grep "{{ query }}" posts/*<br>
+                    <span class="c-muted">0 ta natija. Boshqa so'z bilan urinib ko'ring.</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <nav class="pager mono" aria-label="Sahifalar">
+            {% if page_obj.has_previous %}
+            <a class="pager__btn" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if active_category %}&category={{ active_category|urlencode }}{% endif %}">← oldingi</a>
+            {% endif %}
+            <span class="pager__info">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+            <a class="pager__btn" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if active_category %}&category={{ active_category|urlencode }}{% endif %}">keyingi →</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

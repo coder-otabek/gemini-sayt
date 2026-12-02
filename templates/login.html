@@ -1,68 +1,40 @@
-<!DOCTYPE html>
-{% load static %}
-<html lang="uz" data-theme="light">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kirish • {{ home.logo }}</title>
-    <link rel="icon" href="{{ home.icon.url }}" type="image/png"/>
+{% extends 'base.html' %}
+{% block title %}Kirish • {{ home.logo|default:"dev" }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
 
-    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <style>
-        /* Xatolik xabari uchun qo'shimcha stil */
-        .alert-error {
-            background-color: rgba(255, 69, 58, 0.1);
-            color: #ff453a;
-            padding: 12px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 69, 58, 0.2);
-            margin-bottom: 20px;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-    </style>
-</head>
-<body class="bg-alt">
-<div class="auth-container">
-    <div class="auth-card" data-aos="zoom-in">
-        <a href="/" class="logo mb-30">{{ home.logo }}<span class="logo__dot">.</span></a>
-        <h2>Xush kelibsiz!</h2>
-        <p class="text-muted">Davom etish uchun tizimga kiring</p>
+{% block content %}
+<div class="auth">
+    {% include 'partials/auth-side.html' %}
+    <div class="auth__main">
+        <div class="auth-card">
+            <a href="/" class="logo">{% include 'partials/eyes.html' with cls='eyes--logo' %}<span class="logo__text">{{ home.logo|default:"dev" }}</span><span class="logo__cursor">_</span></a>
+            <p class="auth-card__cmd mono"><span class="c-teal">$</span> ssh login@{{ home.logo|default:"dev"|lower }}</p>
+            <h1 class="auth-card__title">Xush kelibsiz!</h1>
+            <p class="c-muted">Davom etish uchun tizimga kiring</p>
 
-        {% if messages %}
-        {% for message in messages %}
-        <div class="alert-error">
-            <i class='bx bx-error-circle'></i>
-            {{ message }}
+            {% if form.errors %}
+            <div class="alert alert--error mono">✖ Foydalanuvchi nomi yoki parol noto'g'ri!</div>
+            {% endif %}
+
+            <form method="post" class="form">
+                {% csrf_token %}
+                <div class="form__group">
+                    <label for="id_username" class="mono">username</label>
+                    <input type="text" id="id_username" name="username" class="form__input" placeholder="username" autocomplete="username" value="{{ form.username.value|default:'' }}" required autofocus>
+                </div>
+                <div class="form__group">
+                    <label for="id_password" class="mono">password</label>
+                    <div class="input-pass">
+                        <input type="password" id="id_password" name="password" class="form__input" placeholder="••••••••" autocomplete="current-password" required>
+                        <button type="button" class="input-pass__toggle mono" data-toggle-pass aria-label="Parolni ko'rsatish">show</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--primary btn--full" data-happy><span class="mono">$ login</span></button>
+            </form>
+            <p class="auth-card__foot">Profilingiz yo'qmi? <a href="{% url 'register' %}">Ro'yxatdan o'ting</a></p>
         </div>
-        {% endfor %}
-        {% endif %}
-
-        {% if form.errors %}
-        <div class="alert-error">
-            <i class='bx bx-error-circle'></i>
-            Foydalanuvchi nomi yoki parol noto'g'ri!
-        </div>
-        {% endif %}
-
-        <form method="post" class="form mt-30">
-            {% csrf_token %}
-            <div class="form__group">
-                <label>Foydalanuvchi nomi</label>
-                <input type="text" name="username" class="form__input" placeholder="username" required>
-            </div>
-            <div class="form__group">
-                <label>Parol</label>
-                <input type="password" name="password" class="form__input" placeholder="••••••••" required>
-            </div>
-            <button type="submit" class="btn btn--primary btn--full">Kirish</button>
-        </form>
-        <p class="auth-footer">Profilingiz yo'qmi? <a href="/register/">Ro'yxatdan o'ting</a></p>
     </div>
 </div>
-<script src="{% static 'js/main.js' %}"></script>
-</body>
-</html>
+{% endblock %}

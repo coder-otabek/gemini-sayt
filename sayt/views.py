@@ -1,43 +1,90 @@
-from django.shortcuts import render, redirect,get_object_or_404
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
+from django.contrib import messages
 from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.contrib import messages
+from django.contrib.auth.forms import AuthenticationForm
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.shortcuts import render, redirect, get_object_or_404
 
-from .forms import PasswordChangeForm,CustomUserRegistrationForm,ContactForm,ChangeProfileForm
+from .forms import PasswordChangeForm, CustomUserRegistrationForm, ContactForm, ChangeProfileForm
+from .models import HomePage, AboutPage, Blog, Profile
 
 
+def get_home():
+    return HomePage.objects.filter(is_active=True).first()
 
-from .models import HomePage,AboutPage,Blog,Profile
 
-
-
+def active_blogs():
+    return Blog.objects.filter(is_active=True).order_by('-created_at')
 
 
 def home(request):
-    home = HomePage.objects.filter(is_active=True).first()
-    about = AboutPage.objects.filter(is_active=True).first()
-    blogs = Blog.objects.filter(is_active=True)
     form = ContactForm(request.POST or None)
 
     if request.method == 'POST':
         if form.is_valid():
             form.save()
+            messages.success(request, "Xabaringiz yuborildi! Tez orada javob beraman 🚀")
             return redirect('/#contact')
 
-
-
-
+    blogs = active_blogs()
     context = {
-        'home': home,
-        'about': about,
-        'blogs': blogs,
+        'home': get_home(),
+        'about': AboutPage.objects.filter(is_active=True).first(),
+        'blogs': blogs[:6],
+        'blogs_count': blogs.count(),
         'form': form,
     }
-    return render(request,'index.html', context)
+    return render(request, 'index.html', context)
 
 
+@login_required
+def blog_list(request):
+    blogs = active_blogs()
+    query = request.GET.get('q', '').strip()
+    category = request.GET.get('category', '').strip()
 
+    if query:
+        blogs = blogs.filter(
+            Q(title__icontains=query) | Q(body__icontains=query) | Q(category__icontains=query)
+        )
+    if category:
+        blogs = blogs.filter(category__iexact=category)
+
+    categories = (
+        Blog.objects.filter(is_active=True)
+        .exclude(category='')
+        .values_list('category', flat=True)
+        .distinct()
+        .order_by('category')
+    )
+
+    page_obj = Paginator(blogs, 9).get_page(request.GET.get('page'))
+
+    context = {
+        'home': get_home(),
+        'page_obj': page_obj,
+        'blogs': page_obj.object_list,
+        'categories': categories,
+        'query': query,
+        'active_category': category,
+    }
+    return render(request, 'blog-list.html', context)
+
+
+def blog(request, pk):
+    article = get_object_or_404(Blog, pk=pk, is_active=True)
+    related = active_blogs().exclude(pk=article.pk)
+    if article.category:
+        same = related.filter(category__iexact=article.category)
+        related = same if same.exists() else related
+
+    ctx = {
+        'home': get_home(),
+        'blog': article,
+        'related': related[:3],
+    }
+    return render(request, 'blog-single.html', ctx)
 
 
 def register(request):
@@ -46,14 +93,13 @@ def register(request):
     form = CustomUserRegistrationForm(request.POST or None)
     if form.is_valid():
         form.save()
+        messages.success(request, "Hisob yaratildi! Endi tizimga kiring.")
         return redirect('/login')
-    home = HomePage.objects.filter(is_active=True).first()
     context = {
         'form': form,
-        'home': home,
+        'home': get_home(),
     }
     return render(request, 'register.html', context)
-
 
 
 def login_view(request):
@@ -66,63 +112,38 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
             next_url = request.GET.get('next')
-            return redirect(next_url or 'home')
-    home = HomePage.objects.filter(is_active=True).first()
+            if next_url and next_url.startswith('/') and not next_url.startswith('//'):
+                return redirect(next_url)
+            return redirect('home')
     context = {
         'form': form,
-        'home': home,
+        'home': get_home(),
     }
-
     return render(request, 'login.html', context)
 
 
-
-
 def logout_view(request):
-    home=HomePage.objects.filter(is_active=True).first()
     if not request.user.is_authenticated:
         return redirect('home')
     if request.method == 'POST':
         logout(request)
         return redirect('home')
-    context = {
-        'home': home,
-    }
-
-    return render(request, 'logout.html',context)
+    return render(request, 'logout.html', {'home': get_home()})
 
 
 @login_required
 def profile(request):
     profile, created = Profile.objects.get_or_create(user=request.user)
-    home = HomePage.objects.filter(is_active=True).first()
     context = {
         'profile': profile,
-        'home': home,
+        'home': get_home(),
     }
     return render(request, "profile.html", context)
-
-
-
-
-
-
-def blog(request, pk):
-    home = HomePage.objects.filter(is_active=True).first()
-    article = get_object_or_404(Blog, pk=pk, is_active=True)
-
-
-    ctx = {
-        'home': home,
-        'blog': article,
-    }
-    return render(request, 'blog-single.html', ctx)
 
 
 @login_required
 def profile_change(request):
     profile, created = Profile.objects.get_or_create(user=request.user)
-    home = HomePage.objects.filter(is_active=True).first()
     if request.method == "POST":
         form = ChangeProfileForm(request.POST, request.FILES, instance=profile)
         if form.is_valid():
@@ -136,8 +157,9 @@ def profile_change(request):
             if email:
                 user.email = email
             if full_name:
-                user.full_name = full_name
-                user.first_name = full_name
+                parts = full_name.split(' ', 1)
+                user.first_name = parts[0]
+                user.last_name = parts[1] if len(parts) > 1 else ''
             user.save()
             messages.success(request, "Profil yangilandi ✅")
             return redirect("profile")
@@ -146,25 +168,25 @@ def profile_change(request):
 
     context = {
         'form': form,
-        'home': home,
+        'home': get_home(),
         'profile': profile,
     }
     return render(request, "profile-change.html", context)
 
+
 @login_required
 def change_password(request):
-    home = HomePage.objects.filter(is_active=True).first()
     if request.method == 'POST':
         form = PasswordChangeForm(user=request.user, data=request.POST)
         if form.is_valid():
             user = form.save()
             update_session_auth_hash(request, user)
+            messages.success(request, "Parol yangilandi 🔐")
             return redirect('profile')
     else:
         form = PasswordChangeForm(user=request.user)
     context = {
         'form': form,
-        'home': home,
+        'home': get_home(),
     }
     return render(request, 'change-password.html', context)
-

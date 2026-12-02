@@ -1,0 +1,19 @@
+<footer class="footer">
+    <div class="container footer__inner">
+        <div class="footer__brand">
+            <a class="logo" href="/">
+                {% include 'partials/eyes.html' with cls='eyes--logo' %}
+                <span class="logo__text">{{ home.logo|default:"dev" }}</span><span class="logo__cursor">_</span>
+            </a>
+            <p class="footer__copy"><span class="mono">// </span>© {% now "Y" %} {{ home.full_name|default:"" }}. Barcha huquqlar himoyalangan.</p>
+        </div>
+        {% if home %}
+        <div class="footer__links">
+            {% for link in home.homelink_set.all %}
+            <a href="{{ link.url }}" class="footer__link" target="_blank" rel="noopener">{{ link.title|capfirst }} <span aria-hidden="true">↗</span></a>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <p class="footer__made mono">Built with <span class="c-violet">Django</span> · <span class="c-amber">☕</span> · and a lot of <span class="c-teal">&lt;/&gt;</span></p>
+    </div>
+</footer>

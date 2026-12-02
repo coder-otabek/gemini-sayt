@@ -1,0 +1,59 @@
+<!doctype html>
+{% load static %}
+<html lang="uz" data-theme="dark" class="no-js">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>{% block title %}{{ home.page_title|default:"Portfolio" }}{% endblock %}</title>
+    <meta name="description" content="{% block description %}{{ home.description|default:'Dasturchi blogi va portfolio'|truncatechars:150 }}{% endblock %}"/>
+    <meta name="theme-color" content="#0c0a14"/>
+    {% if home.icon %}<link rel="icon" href="{{ home.icon.url }}" type="image/png"/>{% endif %}
+
+    {# Mavzu (dark/light) sahifa chizilishidan oldin qo'llanadi - "miltillash" bo'lmasligi uchun #}
+    <script>
+        (function () {
+            document.documentElement.classList.remove('no-js');
+            try {
+                var t = localStorage.getItem('selected-theme');
+                if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+            } catch (e) {}
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}"/>
+    {% block extra_head %}{% endblock %}
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+<div class="cursor-glow" aria-hidden="true"></div>
+
+{% block header %}
+    {% include 'partials/header.html' %}
+{% endblock %}
+
+{% if messages %}
+<div class="toasts" role="status">
+    {% for message in messages %}
+    <div class="toast toast--{{ message.tags|default:'info' }}">
+        <span class="toast__prompt">$</span> {{ message }}
+        <button class="toast__close" aria-label="Yopish">&times;</button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<main>
+    {% block content %}{% endblock %}
+</main>
+
+{% block footer %}
+    {% include 'partials/footer.html' %}
+{% endblock %}
+
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

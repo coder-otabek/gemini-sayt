@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}404 • Sahifa topilmadi{% endblock %}
+{% block content %}
+<div class="center-screen">
+    <div class="text-center">
+        <div class="big-eyes">{% include 'partials/eyes.html' with cls='eyes--big' %}</div>
+        <h1 class="err-code mono">404</h1>
+        <p class="mono c-muted"><span class="c-teal">$</span> cd {{ request.path }} <br><span class="c-red">bash: no such file or directory</span></p>
+        <a href="/" class="btn btn--primary" data-happy style="margin-top:24px">cd ~</a>
+    </div>
+</div>
+{% endblock %}

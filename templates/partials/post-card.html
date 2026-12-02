@@ -1,0 +1,21 @@
+<article class="post-card reveal" data-happy>
+    <a href="{% url 'blog' blog.id %}" class="post-card__link" aria-label="{{ blog.title }}"></a>
+    <div class="post-card__thumb">
+        {% if blog.photo %}
+        <img src="{{ blog.photo.url }}" alt="" loading="lazy">
+        {% else %}
+        <div class="post-card__placeholder mono">&lt;{{ blog.category|default:"post"|lower|slugify }} /&gt;</div>
+        {% endif %}
+        {% if blog.category %}<span class="tag">#{{ blog.category|lower }}</span>{% endif %}
+    </div>
+    <div class="post-card__body">
+        <div class="post-card__meta mono">
+            <span>{{ blog.created_at|date:"d.m.Y" }}</span>
+            <span>·</span>
+            <span>{{ blog.reading_time }} daq o'qish</span>
+        </div>
+        <h3 class="post-card__title">{{ blog.title }}</h3>
+        <p class="post-card__excerpt">{{ blog.body|striptags|truncatewords:18 }}</p>
+        <span class="post-card__more mono">o'qish <span aria-hidden="true">→</span></span>
+    </div>
+</article>
