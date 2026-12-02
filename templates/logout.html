@@ -19,7 +19,7 @@
                 {% csrf_token %}
                 <button type="submit" class="btn btn--danger btn--full"><span class="mono">Ha, chiqish</span></button>
             </form>
-            <a href="/" class="btn btn--ghost btn--full" data-happy>Bekor qilish</a>
+            <a href="{% url 'home' %}" class="btn btn--ghost btn--full" data-happy>Bekor qilish</a>
         </div>
     </div>
 </div>

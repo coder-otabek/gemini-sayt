@@ -1,7 +1,7 @@
 <footer class="footer">
     <div class="container footer__inner">
         <div class="footer__brand">
-            <a class="logo" href="/">
+            <a class="logo" href="{% url 'home' %}">
                 {% include 'partials/eyes.html' with cls='eyes--logo' %}
                 <span class="logo__text">{{ home.logo|default:"dev" }}</span><span class="logo__cursor">_</span>
             </a>

@@ -9,10 +9,10 @@
         <nav class="nav" id="nav-menu" aria-label="Asosiy menyu">
             <ul class="nav__list">
                 {% if user.is_authenticated %}
-                <li><a href="/#home" class="nav__link"><span class="nav__num">01.</span>Asosiy</a></li>
-                <li><a href="/#about" class="nav__link"><span class="nav__num">02.</span>Men haqimda</a></li>
+                <li><a href="{% url 'home' %}#home" class="nav__link"><span class="nav__num">01.</span>Asosiy</a></li>
+                <li><a href="{% url 'home' %}#about" class="nav__link"><span class="nav__num">02.</span>Men haqimda</a></li>
                 <li><a href="{% url 'blog_list' %}" class="nav__link {% if url_name == 'blog_list' or url_name == 'blog' %}is-active{% endif %}"><span class="nav__num">03.</span>Blog</a></li>
-                <li><a href="/#contact" class="nav__link"><span class="nav__num">04.</span>Bog'lanish</a></li>
+                <li><a href="{% url 'home' %}#contact" class="nav__link"><span class="nav__num">04.</span>Bog'lanish</a></li>
                 <li class="nav__sep" aria-hidden="true"></li>
                 <li><a href="{% url 'profile' %}" class="nav__link {% if url_name == 'profile' or url_name == 'profile_change' or url_name == 'change_password' %}is-active{% endif %}">Profil</a></li>
                 <li><a href="{% url 'logout' %}" class="nav__link nav__link--danger">Chiqish</a></li>

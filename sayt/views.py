@@ -5,6 +5,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 
 from .forms import PasswordChangeForm, CustomUserRegistrationForm, ContactForm, ChangeProfileForm
 from .models import HomePage, AboutPage, Blog, Profile
@@ -25,7 +26,7 @@ def home(request):
         if form.is_valid():
             form.save()
             messages.success(request, "Xabaringiz yuborildi! Tez orada javob beraman 🚀")
-            return redirect('/#contact')
+            return redirect(reverse('home') + '#contact')
 
     blogs = active_blogs()
     context = {
@@ -89,12 +90,12 @@ def blog(request, pk):
 
 def register(request):
     if request.user.is_authenticated:
-        return redirect('/')
+        return redirect('home')
     form = CustomUserRegistrationForm(request.POST or None)
     if form.is_valid():
         form.save()
         messages.success(request, "Hisob yaratildi! Endi tizimga kiring.")
-        return redirect('/login')
+        return redirect('login')
     context = {
         'form': form,
         'home': get_home(),

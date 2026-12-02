@@ -252,7 +252,7 @@
                 <span class="dot dot--r"></span><span class="dot dot--y"></span><span class="dot dot--g"></span>
                 <span class="terminal__title mono">send_message.sh</span>
             </div>
-            <form class="form terminal__form" method="post" action="/#contact">
+            <form class="form terminal__form" method="post" action="{% url 'home' %}#contact">
                 {% csrf_token %}
                 <div class="form__group">
                     <label for="name" class="mono"><span class="c-teal">➜</span> ismingiz</label>

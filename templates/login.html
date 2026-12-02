@@ -9,7 +9,7 @@
     {% include 'partials/auth-side.html' %}
     <div class="auth__main">
         <div class="auth-card">
-            <a href="/" class="logo">{% include 'partials/eyes.html' with cls='eyes--logo' %}<span class="logo__text">{{ home.logo|default:"dev" }}</span><span class="logo__cursor">_</span></a>
+            <a href="{% url 'home' %}" class="logo">{% include 'partials/eyes.html' with cls='eyes--logo' %}<span class="logo__text">{{ home.logo|default:"dev" }}</span><span class="logo__cursor">_</span></a>
             <p class="auth-card__cmd mono"><span class="c-teal">$</span> ssh login@{{ home.logo|default:"dev"|lower }}</p>
             <h1 class="auth-card__title">Xush kelibsiz!</h1>
             <p class="c-muted">Davom etish uchun tizimga kiring</p>

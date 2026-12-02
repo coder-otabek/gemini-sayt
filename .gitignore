@@ -134,3 +134,5 @@ dmypy.json
 *.db
 *.db-journal
 *.sqlite3
+.admin_password
+static_collected/

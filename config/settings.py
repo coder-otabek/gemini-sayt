@@ -6,10 +6,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 ENV = dotenv_values(os.path.join(BASE_DIR, '.env'))
 
 SECRET_KEY = ENV['SECRET_KEY']
-DEBUG = ENV['DEBUG']
+# .env dagi qiymat matn: "False" ham rost hisoblanardi — endi toʻgʻri oʻqiladi
+DEBUG = str(ENV.get('DEBUG', 'False')).strip().lower() in ('1', 'true', 'yes', 'on')
 
-ALLOWED_HOSTS = ENV.get('ALLOWED_HOSTS', '').split(',')
-CSRF_TRUSTED_ORIGINS = ENV.get('CSRF_TRUSTED_ORIGINS', '').split(',')
+ALLOWED_HOSTS = [h.strip() for h in ENV.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in ENV.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
+# Sayt domen ildizida emas, prefiks ostida ishlasa (masalan https://domen/gemini/): SCRIPT_NAME=/gemini
+FORCE_SCRIPT_NAME = (ENV.get('SCRIPT_NAME') or '').rstrip('/') or None
+SESSION_COOKIE_PATH = CSRF_COOKIE_PATH = (FORCE_SCRIPT_NAME or '') + '/'
+LOGIN_URL = 'login'
 INSTALLED_APPS = [
     'jazzmin',
     'django.contrib.admin',
@@ -28,6 +34,7 @@ AUTHENTICATION_BACKENDS = [
     "allauth.account.auth_backends.AuthenticationBackend", ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -92,13 +99,14 @@ USE_I18N = True
 
 USE_TZ = True
 
-STATIC_URL = 'static/'
+STATIC_URL = (FORCE_SCRIPT_NAME or '') + '/static/'  # prefiks bilan (WhiteNoise uni oʻzi olib tashlab moslaydi)
 
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 STATIC_ROOT = BASE_DIR / 'static_collected'
 
-MEDIA_URL = '/media/'
+MEDIA_URL = (FORCE_SCRIPT_NAME or '') + '/media/'
+SERVE_MEDIA = str(ENV.get('SERVE_MEDIA', 'False')).strip().lower() in ('1', 'true', 'yes', 'on')
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
