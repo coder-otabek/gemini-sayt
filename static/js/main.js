@@ -26,6 +26,13 @@
         mouse.active = true; mouse.last = performance.now();
     }, { passive: true });
     doc.addEventListener('pointerleave', function () { mouse.active = false; });
+    // telefonda barmoq: teginish/surish nuqtasi ham boshni o'ziga qaratadi (sensor ruxsati bo'lmasa ham ishlaydi)
+    function onTouch(e) {
+        var t = e.touches && e.touches[0]; if (!t) return;
+        mouse.x = t.clientX; mouse.y = t.clientY; mouse.active = true; mouse.last = performance.now();
+    }
+    window.addEventListener('touchstart', onTouch, { passive: true });
+    window.addEventListener('touchmove', onTouch, { passive: true });
 
     /* ======================================================================
        1. Mavzu, menyu, header
@@ -278,25 +285,29 @@
         function onOrient(e) {
             if (e.gamma == null || e.beta == null) return;
             if (gyro.base == null) gyro.base = e.beta;
-            gyro.on = true;
+            gyro.on = true; gyro.t = performance.now();
             gyro.x = clamp(e.gamma / 25, -1, 1);
             gyro.y = clamp((e.beta - gyro.base) / 25, -1, 1);
         }
-        function enableGyro() {
-            if (!window.DeviceOrientationEvent) return;
-            var D = window.DeviceOrientationEvent;
-            if (typeof D.requestPermission === 'function') {
-                D.requestPermission().then(function (s) {
-                    if (s === 'granted') window.addEventListener('deviceorientation', onOrient, { passive: true });
-                }).catch(function () {});
-            } else {
-                window.addEventListener('deviceorientation', onOrient, { passive: true });
-            }
+        var gyroBound = false;
+        function bindGyro() {
+            if (gyroBound) return; gyroBound = true;
+            window.addEventListener('deviceorientation', onOrient, { passive: true });
         }
-        if (!finePointer) {
-            if (window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission === 'function') {
-                doc.addEventListener('touchend', function once() { doc.removeEventListener('touchend', once); enableGyro(); }, { passive: true });
-            } else { enableGyro(); }
+        function askGyro() {
+            var D = window.DeviceOrientationEvent;
+            if (!D || gyroBound) return;
+            if (typeof D.requestPermission !== 'function') { bindGyro(); return; }
+            // iOS: faqat foydalanuvchi bosganda so'rash mumkin — ruxsat berilguncha har teginishda qayta urinamiz
+            D.requestPermission().then(function (st) {
+                if (st === 'granted') { bindGyro(); doc.removeEventListener('touchend', askGyro); doc.removeEventListener('click', askGyro); }
+            }).catch(function () {});
+        }
+        if (!finePointer && window.DeviceOrientationEvent) {
+            if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+                doc.addEventListener('touchend', askGyro, { passive: true });
+                doc.addEventListener('click', askGyro);
+            } else { bindGyro(); }
         }
 
         // --- Pirpiratish: tasodifiy oraliq, ba'zan ikki marta
@@ -325,6 +336,7 @@
             lastT = now;
             var idle = !mouse.active || (now - mouse.last > 3500);
 
+            if (gyro.on && now - (gyro.t || 0) > 2000) gyro.on = false;
             if (gyro.on) {
                 tilt.tx = gyro.x; tilt.ty = gyro.y;
                 gaze.tx = gyro.x * 0.8; gaze.ty = gyro.y * 0.6;
@@ -403,7 +415,7 @@
             running = !doc.hidden;
             if (running) start();
         });
-        if (!finePointer && hint) hint.innerHTML = '<span class="c-teal">●</span> telefonni qiyshaytiring';
+        if (!finePointer && hint) hint.remove(); // telefonda «qimirlating» yozuvi kerak emas
         start();
     }
 
