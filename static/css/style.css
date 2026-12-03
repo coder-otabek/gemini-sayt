@@ -530,7 +530,7 @@ button.editor__tab.is-active { background: var(--code-bg); }
 
 /* ---------- 15. Auth sahifalari ---------- */
 .auth { min-height: 100svh; display: grid; grid-template-columns: 1fr 1fr; }
-.auth__side { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 40px; background: radial-gradient(120% 90% at 50% 10%, #2a1a10 0%, #140e2c 50%, #0a0814 100%); color: #ecebe8; }
+.auth__side { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 40px; background: radial-gradient(120% 90% at 50% 10%, #2a1a10 0%, #141416 50%, #0b0b0d 100%); color: #ecebe8; }
 .auth__grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 40px 40px; }
 .auth__code { position: relative; font-size: .9rem; line-height: 1.8; padding: 18px 22px; border-radius: 14px; background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 164, 92, .25); }
 .auth__code .c-teal { color: var(--teal); } .auth__code .c-amber { color: var(--amber); }

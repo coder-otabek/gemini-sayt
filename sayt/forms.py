@@ -43,6 +43,8 @@ class CustomUserRegistrationForm(UserCreationForm):
             'class': 'form__input',
             'placeholder': 'Parol yarating'
         })
+        # maydonlar tartibi: avval ism-familiya, keyin username, email, parollar
+        self.order_fields(['full_name', 'username', 'email', 'password1', 'password2'])
         self.fields['password2'].widget.attrs.update({
             'class': 'form__input',
             'placeholder': 'Parolni tasdiqlang'
