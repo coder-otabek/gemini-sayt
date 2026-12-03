@@ -32,8 +32,10 @@ class AboutPageAdmin(admin.ModelAdmin):
 
 @admin.register(Blog)
 class BlogAdmin(admin.ModelAdmin):
-    list_display = ('title', 'is_active')
+    list_display = ('title', 'category', 'is_active')
     list_editable = ('is_active',)
+    list_filter = ('category', 'is_active')
+    search_fields = ('title', 'body')
 
 
 

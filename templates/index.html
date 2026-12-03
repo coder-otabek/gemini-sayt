@@ -29,7 +29,7 @@
                 <span class="hero__hello mono">&lt;h1&gt; Salom, men</span>
                 <span class="hero__name">{{ home.full_name|default:"Dasturchi"|title }}</span>
                 <span class="hero__role">
-                    <span class="typed" id="typed" data-words="{{ home.job|default:'Dasturchi' }}|{{ home.language|default:'Python' }}|Blog muallifi|Muammo yechuvchi"></span><span class="typed-caret">|</span>
+                    <span class="typed" id="typed" data-words="{{ home.job|default:'Dasturchi' }}|{{ home.language|default:'Python' }}|Loyihalar muallifi|Muammo yechuvchi"></span><span class="typed-caret">|</span>
                 </span>
             </h1>
 
@@ -41,13 +41,13 @@
                     Men bilan bog'lanish
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </a>
-                <a class="btn btn--ghost" href="{% url 'blog_list' %}" data-happy><span class="mono c-teal">./</span>blogni o'qish</a>
+                <a class="btn btn--ghost" href="{% url 'blog_list' %}" data-happy><span class="mono c-teal">./</span>ishlarimni ko'rish</a>
                 {% else %}
                 <a class="btn btn--primary" href="{% url 'register' %}" data-happy>
                     Saytdan foydalanish
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </a>
-                <a class="btn btn--ghost" href="{% url 'login' %}" data-happy><span class="mono c-teal">./</span>kirish</a>
+                <a class="btn btn--ghost" href="{% url 'blog_list' %}" data-happy><span class="mono c-teal">./</span>ishlarimni ko'rish</a>
                 {% endif %}
             </div>
 
@@ -202,26 +202,7 @@
     </div>
 </section>
 
-{# ============ BLOG ============ #}
-<section id="blog" class="section section--alt">
-    <div class="container">
-        <header class="section__head section__head--row reveal">
-            <div>
-                <span class="section__kicker mono">03. <span class="c-muted">// so'nggi maqolalar</span></span>
-                <h2 class="section__title">Blog &amp; loyihalar</h2>
-            </div>
-            <a href="{% url 'blog_list' %}" class="link-arrow mono">barchasi ({{ blogs_count }}) →</a>
-        </header>
-
-        <div class="posts">
-            {% for blog in blogs %}
-                {% include 'partials/post-card.html' %}
-            {% empty %}
-                <div class="empty mono"><span class="c-teal">$</span> ls posts/ <br><span class="c-muted">— hozircha maqola yo'q, tez orada…</span></div>
-            {% endfor %}
-        </div>
-    </div>
-</section>
+{% include 'partials/works.html' %}
 
 {# ============ CONTACT ============ #}
 <section id="contact" class="section">
@@ -280,6 +261,8 @@
 
 {% else %}
 
+{% include 'partials/works.html' %}
+
 {# ============ MEHMONLAR UCHUN ============ #}
 <section class="section">
     <div class="container">
@@ -290,8 +273,8 @@
                 <div>}</div>
             </div>
             <div class="locked__content">
-                <h2 class="section__title">🔒 Blog, loyihalar va ko'proq</h2>
-                <p class="c-muted">Maqolalar, portfolio va men bilan bog'lanish formasi ro'yxatdan o'tgan foydalanuvchilar uchun ochiq. Bor-yo'g'i 30 soniya.</p>
+                <h2 class="section__title">🔒 Men haqimda va bog'lanish</h2>
+                <p class="c-muted">Batafsil ma'lumot va men bilan bog'lanish formasi ro'yxatdan o'tgan foydalanuvchilar uchun ochiq. Bor-yo'g'i 30 soniya.</p>
                 <div class="hero__buttons">
                     <a class="btn btn--primary" href="{% url 'register' %}" data-happy>Ro'yxatdan o'tish</a>
                     <a class="btn btn--ghost" href="{% url 'login' %}" data-happy>Menda hisob bor</a>

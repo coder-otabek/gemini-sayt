@@ -39,7 +39,6 @@ def home(request):
     return render(request, 'index.html', context)
 
 
-@login_required
 def blog_list(request):
     blogs = active_blogs()
     query = request.GET.get('q', '').strip()

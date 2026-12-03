@@ -48,8 +48,14 @@ class Blog(models.Model):
     title = models.CharField(max_length=200,blank=True,verbose_name="Blog nomi ")
     detail_title = models.CharField(max_length=50,blank=True,verbose_name="Detail sahifa uchun nom")
     body = models.TextField(blank=True,verbose_name="Blog haqida umumiy ma'lumot")
-    url = models.URLField(blank=True,null=True)
+    url = models.URLField(blank=True,null=True,verbose_name="Loyiha manzili (sayt yoki bot)")
+    github = models.URLField(blank=True,default='',verbose_name="GitHub")
     is_active = models.BooleanField(default=False)
+
+    class Meta:
+        verbose_name = "Loyiha (ish)"
+        verbose_name_plural = "Loyihalar (qilgan ishlarim)"
+        ordering = ['-created_at']
 
     def __str__(self):
         return self.title

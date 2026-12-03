@@ -1,0 +1,21 @@
+{# ============ QILGAN ISHLARIM (hamma uchun ochiq) ============ #}
+<section id="blog" class="section section--alt">
+    <div class="container">
+        <header class="section__head section__head--row reveal">
+            <div>
+                <span class="section__kicker mono">03. <span class="c-muted">// qilgan ishlarim</span></span>
+                <h2 class="section__title">Loyihalar va ishlarim</h2>
+            </div>
+            <a href="{% url 'blog_list' %}" class="link-arrow mono">barchasi ({{ blogs_count }}) →</a>
+        </header>
+
+        <div class="posts">
+            {% for blog in blogs %}
+                {% include 'partials/post-card.html' %}
+            {% empty %}
+                <div class="empty mono"><span class="c-teal">$</span> ls projects/ <br><span class="c-muted">— hozircha loyiha qo'shilmagan</span></div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+

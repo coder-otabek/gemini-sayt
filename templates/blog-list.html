@@ -1,19 +1,19 @@
 {% extends 'base.html' %}
-{% block title %}Blog • {{ home.logo|default:"dev" }}{% endblock %}
+{% block title %}Ishlarim • {{ home.logo|default:"dev" }}{% endblock %}
 
 {% block content %}
 <section class="section page-top">
     <div class="container">
         <header class="section__head reveal">
-            <span class="section__kicker mono"><span class="c-teal">$</span> ls ~/blog {% if active_category %}--tag={{ active_category|lower }}{% endif %}{% if query %} | grep "{{ query }}"{% endif %}</span>
-            <h1 class="section__title">Blog <span class="text-grad">&amp; loyihalar</span></h1>
-            <p class="c-muted">Kod, tajriba va loyihalar haqida yozganlarim.</p>
+            <span class="section__kicker mono"><span class="c-teal">$</span> ls ~/projects {% if active_category %}--tag={{ active_category|lower }}{% endif %}{% if query %} | grep "{{ query }}"{% endif %}</span>
+            <h1 class="section__title">Qilgan <span class="text-grad">ishlarim</span></h1>
+            <p class="c-muted">Saytlar, AI xizmatlar, Telegram botlar va server vositalari — hammasi o'zim qilgan loyihalar.</p>
         </header>
 
         <form class="toolbar reveal" method="get" role="search">
             <label class="search">
                 <span class="search__icon mono">⌕</span>
-                <input type="search" name="q" value="{{ query }}" placeholder="Maqola qidirish…  (/)" class="search__input" id="blog-search" autocomplete="off">
+                <input type="search" name="q" value="{{ query }}" placeholder="Loyiha qidirish…  (/)" class="search__input" id="blog-search" autocomplete="off">
                 {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
                 <kbd class="search__kbd mono">/</kbd>
             </label>
@@ -30,7 +30,7 @@
                 {% include 'partials/post-card.html' %}
             {% empty %}
                 <div class="empty mono">
-                    <span class="c-teal">$</span> grep "{{ query }}" posts/*<br>
+                    <span class="c-teal">$</span> grep "{{ query }}" projects/*<br>
                     <span class="c-muted">0 ta natija. Boshqa so'z bilan urinib ko'ring.</span>
                 </div>
             {% endfor %}
