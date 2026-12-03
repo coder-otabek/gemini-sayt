@@ -31,7 +31,7 @@
     {% block extra_head %}{% endblock %}
 </head>
 
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}" data-base="{% url 'home' %}">
 <div class="cursor-glow" aria-hidden="true"></div>
 
 {% block header %}

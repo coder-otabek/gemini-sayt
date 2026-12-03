@@ -540,8 +540,12 @@
             if (url.pathname === location.pathname && url.search === location.search) return; // faqat #anchor
             if (/\/admin\//.test(url.pathname) || /\.(pdf|zip|png|jpe?g|webp)$/i.test(url.pathname)) return;
 
+            // sayt prefiks ostida ishlaydi (masalan /portfolio/): yo'l shu prefiksga nisbatan ko'rsatiladi, bosh sahifa — «~»
+            var base = doc.body.getAttribute('data-base') || '/';
+            if (url.pathname.indexOf(base) !== 0) return; // shu domendagi boshqa sayt — oddiy o'tish
             e.preventDefault();
-            var cmd = 'cd ' + (url.pathname === '/' ? '~' : url.pathname.replace(/\/$/, ''));
+            var rel = '/' + url.pathname.slice(base.length);
+            var cmd = 'cd ' + (rel === '/' ? '~' : rel.replace(/\/$/, ''));
             txt.textContent = cmd;
             safeStorage(function () { sessionStorage.setItem('pt', cmd); });
             sh.classList.remove('is-leaving');
