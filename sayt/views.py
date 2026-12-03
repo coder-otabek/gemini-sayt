@@ -74,15 +74,15 @@ def blog_list(request):
 
 def blog(request, pk):
     article = get_object_or_404(Blog, pk=pk, is_active=True)
-    related = active_blogs().exclude(pk=article.pk)
-    if article.category:
-        same = related.filter(category__iexact=article.category)
-        related = same if same.exists() else related
+    others = active_blogs().exclude(pk=article.pk)
+    # avval shu turdagi loyihalar, keyin qolganlari — jami 6 tagacha (bir xil turdagi kam bo'lsa ham bo'lim to'la chiqadi)
+    same = list(others.filter(category__iexact=article.category)[:6]) if article.category else []
+    rest = list(others.exclude(pk__in=[b.pk for b in same])[:6 - len(same)])
 
     ctx = {
         'home': get_home(),
         'blog': article,
-        'related': related[:3],
+        'related': same + rest,
     }
     return render(request, 'blog-single.html', ctx)
 
