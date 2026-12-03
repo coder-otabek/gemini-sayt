@@ -545,7 +545,7 @@
             if (url.pathname.indexOf(base) !== 0) return; // shu domendagi boshqa sayt — oddiy o'tish
             e.preventDefault();
             var rel = '/' + url.pathname.slice(base.length);
-            var cmd = 'cd ' + (rel === '/' ? '~' : rel.replace(/\/$/, ''));
+            var cmd = 'cd ' + (rel === '/' ? '/home' : rel.replace(/\/$/, ''));
             txt.textContent = cmd;
             safeStorage(function () { sessionStorage.setItem('pt', cmd); });
             sh.classList.remove('is-leaving');
