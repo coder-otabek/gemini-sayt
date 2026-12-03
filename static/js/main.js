@@ -365,8 +365,9 @@
             });
 
             if (head) {
-                var hx = tilt.x * w * 0.012, hy = tilt.y * w * 0.008;
-                head.style.transform = 'translate3d(' + hx.toFixed(2) + 'px,' + hy.toFixed(2) + 'px,0) rotate(' + (tilt.x * 2.4).toFixed(3) + 'deg)';
+                // bosh tanadan ajralib «ikki qavat» bo'lib ko'rinmasin: siljish kichik, burilish bo'yin atrofida
+                var hx = tilt.x * w * 0.007, hy = tilt.y * w * 0.004;
+                head.style.transform = 'translate3d(' + hx.toFixed(2) + 'px,' + hy.toFixed(2) + 'px,0) rotate(' + (tilt.x * 1.8).toFixed(3) + 'deg)';
             }
 
             slots.forEach(function (s) {
