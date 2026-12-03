@@ -568,7 +568,8 @@ button.editor__tab.is-active { background: var(--code-bg); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
 .profile { max-width: 460px; margin: 0 auto; padding: 0 28px 30px; overflow: hidden; }
 .profile > .auth-card__cmd:first-child { margin-top: 30px; }
-.profile__cover { margin: 0 -28px; height: 110px; background: radial-gradient(120% 120% at 20% 0%, #2a1a10, #0f0f12); display: flex; align-items: flex-end; padding: 14px 20px; color: #bdbcb8; font-size: .72rem; overflow: hidden; }
+.profile__cover { margin: 0 -28px; height: 110px; background: radial-gradient(120% 120% at 20% 0%, #2a1a10, #0f0f12); display: flex; align-items: flex-start; justify-content: center; padding: 16px 20px; color: #bdbcb8; font-size: .72rem; overflow: hidden; } /* kod yuqorida: avatar (pastki 58px) uni yopmasin */
+.profile__cover pre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .profile__cover .c-teal { color: var(--teal); } .profile__cover .c-amber { color: var(--amber); }
 .profile__avatar { position: relative; width: 116px; height: 116px; margin: -58px auto 14px; }
 .profile > .profile__avatar:first-child { margin-top: 30px; }
