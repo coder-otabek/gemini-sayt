@@ -595,3 +595,43 @@
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot);
     else boot();
 })();
+
+/* «Men haqimda» muharriri: about_me.py <-> skills.json tablari (skills.json — admin paneldagi ko'nikmalar va stekdan) */
+(function () {
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function init() {
+        var tabs = document.querySelectorAll('[data-editor-tab]'), code = document.querySelector('.editor__code code'), src = document.getElementById('skills-data');
+        if (!tabs.length || !code || !src) return;
+        var d = {}; try { d = JSON.parse(src.textContent); } catch (e) { return; }
+        var py = code.innerHTML, str = function (v) { return '<span class="c-green">"' + esc(v) + '"</span>'; };
+        var stack = String(d.stack || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        var L = ['{', '  <span class="c-teal">"developer"</span>: ' + str(d.name) + ',', '  <span class="c-teal">"stack"</span>: ['];
+        stack.forEach(function (x, i) { L.push('    ' + str(x) + (i < stack.length - 1 ? ',' : '')); });
+        L.push('  ],');
+        if ((d.skills || []).length) {
+            L.push('  <span class="c-teal">"skills"</span>: [');
+            d.skills.forEach(function (k, i) {
+                L.push('    { <span class="c-teal">"name"</span>: ' + str((k.emoji ? k.emoji + ' ' : '') + k.name) + (k.about ? ', <span class="c-teal">"about"</span>: ' + str(k.about) : '') + ' }' + (i < d.skills.length - 1 ? ',' : ''));
+            });
+            L.push('  ],');
+        }
+        L.push('  <span class="c-teal">"projects"</span>: <span class="c-amber">' + (+d.projects || 0) + '</span>,');
+        L.push('  <span class="c-teal">"open_to_work"</span>: <span class="c-violet">true</span>');
+        L.push('}<span class="editor__caret"></span>');
+        var json = L.map(function (l, i) { return '<span class="ln">' + (i + 1) + '</span>' + l; }).join('\n');
+        var pre = code.parentNode;
+        tabs.forEach(function (t) {
+            t.addEventListener('click', function () {
+                var k = t.getAttribute('data-editor-tab');
+                tabs.forEach(function (x) {
+                    var on = x === t; x.classList.toggle('is-active', on); x.setAttribute('aria-selected', on ? 'true' : 'false');
+                    var dot = x.querySelector('.c-amber'); if (dot) dot.hidden = !on;
+                });
+                code.innerHTML = k === 'json' ? json : py;
+                pre.classList.remove('is-swapping'); void pre.offsetWidth; pre.classList.add('is-swapping');
+            });
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+

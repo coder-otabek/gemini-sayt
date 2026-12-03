@@ -166,8 +166,8 @@
         <div class="about__grid">
             <div class="editor reveal">
                 <div class="editor__tabs mono">
-                    <span class="editor__tab is-active"><span class="c-amber">●</span> about_me.py</span>
-                    <span class="editor__tab">skills.json</span>
+                    <button type="button" class="editor__tab is-active" data-editor-tab="py" aria-selected="true"><span class="c-amber">●</span> about_me.py</button>
+                    <button type="button" class="editor__tab" data-editor-tab="json" aria-selected="false"><span class="c-amber" hidden>●</span> skills.json</button>
                 </div>
                 <pre class="editor__code mono"><code><span class="ln">1</span><span class="c-violet">class</span> <span class="c-amber">Developer</span>:
 <span class="ln">2</span>    <span class="c-violet">def</span> <span class="c-teal">__init__</span>(self):
@@ -178,6 +178,7 @@
 <span class="ln">7</span>
 <span class="ln">8</span>    <span class="c-violet">def</span> <span class="c-teal">say_hi</span>(self):
 <span class="ln">9</span>        <span class="c-violet">return</span> <span class="c-green">"Kod — bu mening tilim 💜"</span><span class="editor__caret"></span></code></pre>
+<script type="application/json" id="skills-data">{"name": "{{ home.full_name|default:'dev'|escapejs }}", "stack": "{{ home.language|default:'Python, Django, JavaScript, HTML, CSS, Git'|escapejs }}", "skills": [{% for s in about.skill_set.all %}{"name": "{{ s.skill|escapejs }}", "emoji": "{{ s.emoji|escapejs }}", "about": "{{ s.description|truncatechars:60|escapejs }}"}{% if not forloop.last %}, {% endif %}{% endfor %}], "projects": {{ blogs_count|default:0 }}}</script>
                 {% if about.photo %}
                 <img src="{{ about.photo.url }}" alt="" class="editor__photo">
                 {% endif %}
