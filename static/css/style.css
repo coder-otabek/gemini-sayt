@@ -199,9 +199,10 @@ input, textarea { font: inherit; color: inherit; }
     -webkit-mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 20%, transparent 75%);
     opacity: .55;
 }
-.hero__glow { position: absolute; z-index: -1; border-radius: 50%; filter: blur(90px); opacity: .5; pointer-events: none; }
-.hero__glow--violet { width: 520px; height: 520px; right: 8%; top: 10%; background: var(--violet); }
-.hero__glow--teal { width: 320px; height: 320px; left: -6%; bottom: 0; background: var(--teal); opacity: .22; }
+/* filter: blur o'rniga radial gradient — ko'rinishi bir xil, lekin har kadrda qayta chizilmaydi (sayt qotmasin) */
+.hero__glow { position: absolute; z-index: -1; border-radius: 50%; opacity: .5; pointer-events: none; }
+.hero__glow--violet { width: 760px; height: 760px; right: calc(8% - 120px); top: calc(10% - 120px); background: radial-gradient(circle, var(--violet) 0, color-mix(in srgb, var(--violet) 45%, transparent) 30%, transparent 68%); }
+.hero__glow--teal { width: 520px; height: 520px; left: calc(-6% - 100px); bottom: -100px; background: radial-gradient(circle, var(--teal) 0, color-mix(in srgb, var(--teal) 45%, transparent) 30%, transparent 68%); opacity: .22; }
 [data-theme="light"] .hero__glow { opacity: .28; }
 
 .glyphs { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
@@ -273,8 +274,7 @@ input, textarea { font: inherit; color: inherit; }
 /* Gologramma (neon kod) elementlari */
 .holo { position: absolute; }
 .holo--editor, .holo--term {
-    background: rgba(16, 12, 34, .55); border: 1px solid rgba(255, 164, 92, .5); border-radius: 10px;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    background: rgba(16, 12, 34, .78); border: 1px solid rgba(255, 164, 92, .5); border-radius: 10px;
     box-shadow: 0 0 24px rgba(255, 122, 47, .35), inset 0 0 18px rgba(255, 122, 47, .12);
 }
 .holo__bar { display: flex; gap: 4px; padding: 6px 8px; }
@@ -297,7 +297,10 @@ input, textarea { font: inherit; color: inherit; }
 
 /* 3 — odam qatlami: faqat pastdan kesiladi, shuning uchun bosh kartadan chiqib turadi */
 .layer--person { clip-path: inset(-40% -40% 0 -40% round 0 0 var(--radius-lg) var(--radius-lg)); transform-origin: 50% 100%; }
-.person { position: absolute; inset: 0; }
+.person { position: absolute; inset: 0; transition: opacity .45s ease; }
+/* Sichqoncha tinch turganda portret harflardan yig'iladi (canvas), qimirlasa asl rasm qaytadi */
+.ascii { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.scene.is-ascii .person { opacity: 0; transition: opacity .9s ease .15s; }
 .person__body, .person__head-img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .person__body { transform-origin: 50% 100%; animation: breathe-body 4.8s ease-in-out infinite; }
 .person__head { position: absolute; inset: 0; transform-origin: 50% 49%; will-change: transform; } /* aylanish markazi — bo'yin */
@@ -375,8 +378,7 @@ input, textarea { font: inherit; color: inherit; }
 .chip {
     position: absolute; pointer-events: auto;
     display: flex; align-items: center; gap: 12px; padding: 12px 16px;
-    background: color-mix(in srgb, var(--surface) 82%, transparent);
-    backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
     border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); font-size: .85rem;
 }
 .chip--code { left: -16%; bottom: 7%; animation: floaty 6s ease-in-out infinite; }

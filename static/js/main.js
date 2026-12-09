@@ -21,15 +21,19 @@
     /* ---------- Global sichqoncha holati ---------- */
     var mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false, last: 0 };
 
+    var wake = [];   // sichqoncha qimirlaganda uyg'otiladigan sikllar (tinch turganda ular to'xtaydi)
+    function poke() { for (var i = 0; i < wake.length; i++) wake[i](); }
     window.addEventListener('pointermove', function (e) {
         mouse.x = e.clientX; mouse.y = e.clientY;
         mouse.active = true; mouse.last = performance.now();
+        poke();
     }, { passive: true });
     doc.addEventListener('pointerleave', function () { mouse.active = false; });
     // telefonda barmoq: teginish/surish nuqtasi ham boshni o'ziga qaratadi (sensor ruxsati bo'lmasa ham ishlaydi)
     function onTouch(e) {
         var t = e.touches && e.touches[0]; if (!t) return;
         mouse.x = t.clientX; mouse.y = t.clientY; mouse.active = true; mouse.last = performance.now();
+        poke();
     }
     window.addEventListener('touchstart', onTouch, { passive: true });
     window.addEventListener('touchmove', onTouch, { passive: true });
@@ -244,6 +248,116 @@
           • sichqoncha / giroskop / avtomatik "nafas" harakati
           • bosh va ko'zlar silliq kuzatadi, tabiiy pirpiratish
        ====================================================================== */
+    /* ----------------------------------------------------------------------
+       ASCII portret: sichqoncha tinch turganda avatar sochilgan harflardan
+       yig'iladi; qimirlasa harflar tarqab, asl rasm qaytadi.
+       Yig'ilib bo'lgach canvas qayta chizilmaydi — protsessor bo'sh turadi.
+       ---------------------------------------------------------------------- */
+    function initAscii(scene) {
+        var host = $('.layer--person', scene);
+        var imgs = $$('.person__body, .person__head-img', scene);
+        if (!host || imgs.length < 2 || reduceMotion) return null;
+        var cv = doc.createElement('canvas');
+        cv.className = 'ascii'; cv.setAttribute('aria-hidden', 'true');
+        host.appendChild(cv);
+        var ctx = cv.getContext('2d');
+        var RAMP = '.:-=+*o#%@', CODE = '{}<>/;=()[]$01';
+        var cells = [], W = 0, H = 0, fs = 0, built = false;
+        var state = 'off', from = 0, start = 0, raf = 0;   // from — joriy holat (0 sochilgan … 1 yig'ilgan)
+
+        function ready() { return imgs.every(function (im) { return im.complete && im.naturalWidth; }); }
+
+        function build() {
+            var r = host.getBoundingClientRect();
+            if (!r.width || !ready()) return false;
+            var dpr = Math.min(2, window.devicePixelRatio || 1);
+            W = r.width; H = r.height;
+            cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            var cols = W < 380 ? 52 : 70;
+            fs = W / cols;
+            var lh = fs * 1.18, rows = Math.ceil(H / lh);
+            var off = doc.createElement('canvas'); off.width = cols; off.height = rows;
+            var o = off.getContext('2d');
+            imgs.forEach(function (im) { o.drawImage(im, 0, 0, cols, rows); });
+            var d;
+            try { d = o.getImageData(0, 0, cols, rows).data; } catch (e) { return false; }
+            cells = [];
+            for (var y = 0; y < rows; y++) {
+                for (var x = 0; x < cols; x++) {
+                    var i = (y * cols + x) * 4;
+                    if (d[i + 3] < 70) continue;
+                    var lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+                    var ch = Math.random() < 0.07 ? CODE[(Math.random() * CODE.length) | 0] : RAMP[Math.min(RAMP.length - 1, (Math.pow(lum, 0.6) * RAMP.length) | 0)];
+                    // qorong'i avatar (qora soch, kapyushon) fonda ko'rinsin: gamma bilan yorqinlashtirib, iliq tus beramiz
+                    var lift = function (v, w) { return Math.min(255, 255 * Math.pow(v / 255, 0.55) * w + 34 | 0); };
+                    var col = 'rgb(' + lift(d[i], 1.05) + ',' + lift(d[i + 1], 0.95) + ',' + lift(d[i + 2], 0.85) + ')';
+                    var ang = Math.random() * Math.PI * 2, rad = (0.35 + Math.random() * 0.75) * Math.max(W, H);
+                    cells.push({
+                        x: x * fs, y: y * lh, ch: ch, col: col,
+                        sx: x * fs + Math.cos(ang) * rad, sy: y * lh + Math.sin(ang) * rad,
+                        d: (y / rows) * 0.35 + Math.random() * 0.3   // yuqoridan pastga, tasodifiy kechikish bilan
+                    });
+                }
+            }
+            ctx.font = (fs * 1.08).toFixed(2) + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+            ctx.textBaseline = 'top';
+            built = true;
+            return true;
+        }
+
+        function ease(t) { return 1 - Math.pow(1 - t, 3); }
+
+        // p: 0 — hamma harf sochilgan va ko'rinmas, 1 — portret to'liq yig'ilgan
+        function draw(p) {
+            ctx.clearRect(0, 0, W, H);
+            if (p <= 0) return;
+            var last = '';
+            for (var n = 0; n < cells.length; n++) {
+                var c = cells[n];
+                var k = p >= 1 ? 1 : Math.max(0, Math.min(1, (p - c.d) / (1 - 0.65)));
+                if (k <= 0) continue;
+                var e = ease(k);
+                if (c.col !== last) { ctx.fillStyle = c.col; last = c.col; }
+                ctx.globalAlpha = k < 1 ? Math.min(1, k * 1.6) : 1;
+                ctx.fillText(c.ch, c.sx + (c.x - c.sx) * e, c.sy + (c.y - c.sy) * e);
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function progress(now) {
+            var t = Math.min(1, (now - start) / (state === 'on' ? 1800 : 520));
+            return { t: t, p: state === 'on' ? from + (1 - from) * t : from * (1 - ease(t)) };
+        }
+
+        function tick(now) {
+            raf = 0;
+            var g = progress(now), t = g.t;
+            draw(g.p);
+            if (t < 1) raf = requestAnimationFrame(tick);
+            else from = state === 'on' ? 1 : 0;   // tugadi: endi qayta chizilmaydi
+        }
+
+        function go(next) {
+            if (state === next) return;
+            if (next === 'on' && !built && !build()) return;
+            // yarim yo'ldagi animatsiya joyidan davom etadi
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
+            if (start) from = progress(performance.now()).p;
+            state = next; start = performance.now();
+            scene.classList.toggle('is-ascii', next === 'on');
+            raf = requestAnimationFrame(tick);
+        }
+
+        function rebuild() {
+            built = false;
+            if (state === 'on' && build()) { if (!raf) draw(1); }
+        }
+        if ('ResizeObserver' in window) new ResizeObserver(function () { clearTimeout(rebuild.t); rebuild.t = setTimeout(rebuild, 200); }).observe(host);
+        imgs.forEach(function (im) { if (!im.complete) im.addEventListener('load', function () { built = false; }); });
+        return { show: function () { go('on'); }, hide: function () { go('off'); }, on: function () { return state === 'on'; } };
+    }
+
     function initScene() {
         var scene = $('#scene');
         if (!scene) return;
@@ -252,6 +366,7 @@
         var head = $('#head', scene);
         var hint = $('#scene-hint');
         var hero = scene.closest('.hero');
+        var glyphs = hero && $('.glyphs', hero);
         var layers = $$('.layer', scene).map(function (el) {
             return { el: el, depth: parseFloat(el.getAttribute('data-depth')) || 0, person: el.classList.contains('layer--person') };
         });
@@ -285,7 +400,7 @@
         function onOrient(e) {
             if (e.gamma == null || e.beta == null) return;
             if (gyro.base == null) gyro.base = e.beta;
-            gyro.on = true; gyro.t = performance.now();
+            gyro.on = true; gyro.t = performance.now(); poke();
             gyro.x = clamp(e.gamma / 25, -1, 1);
             gyro.y = clamp((e.beta - gyro.base) / 25, -1, 1);
         }
@@ -340,18 +455,14 @@
             if (gyro.on) {
                 tilt.tx = gyro.x; tilt.ty = gyro.y;
                 gaze.tx = gyro.x * 0.8; gaze.ty = gyro.y * 0.6;
-            } else if (!idle) {
+            } else if (mouse.active) {
                 // sichqonchaning sahna markaziga nisbatan joylashuvi (butun ekran bo'ylab ishlaydi)
+                // sichqoncha to'xtasa ham shu nishon qoladi — bosh o'sha tomonga qarab turadi
                 var cx = rect.left + rect.width / 2, cy = rect.top + rect.height * 0.32;
                 var nx = (mouse.x - cx) / (window.innerWidth * 0.5);
                 var ny = (mouse.y - cy) / (window.innerHeight * 0.5);
                 tilt.tx = clamp(nx, -1, 1); tilt.ty = clamp(ny, -1, 1);
                 gaze.tx = clamp(nx * 1.6, -1, 1); gaze.ty = clamp(ny * 1.6, -1, 1);
-            } else {
-                // Avtomatik "tirik" harakat: sekin, Lissaju egri chizig'i bo'ylab
-                var s = (now - t0) / 1000;
-                tilt.tx = Math.sin(s * 0.45) * 0.35; tilt.ty = Math.sin(s * 0.31 + 1) * 0.2;
-                gaze.tx = Math.sin(s * 0.45 + 0.4) * 0.45; gaze.ty = Math.sin(s * 0.31 + 1.3) * 0.25;
             }
 
             var prevX = tilt.x;
@@ -389,14 +500,17 @@
                 s.el.style.setProperty('--iy', iy.toFixed(2) + 'px');
             });
 
-            if (hero) {
-                hero.style.setProperty('--mx', tilt.x.toFixed(3));
-                hero.style.setProperty('--my', tilt.y.toFixed(3));
+            if (glyphs) {
+                glyphs.style.setProperty('--mx', tilt.x.toFixed(3));
+                glyphs.style.setProperty('--my', tilt.y.toFixed(3));
             }
 
             if (hint && !idle && !hint.classList.contains('is-hidden')) hint.classList.add('is-hidden');
 
-            if (running && visible) rafId = requestAnimationFrame(frame);
+            // hamma narsa joyiga yetdi va sichqoncha qimirlamayapti — siklni to'xtatamiz (sayt qotmasin)
+            var settled = !gyro.on && Math.abs(tilt.x - tilt.tx) < 0.002 && Math.abs(tilt.y - tilt.ty) < 0.002 &&
+                Math.abs(gaze.x - gaze.tx) < 0.002 && Math.abs(gaze.y - gaze.ty) < 0.002;
+            if (running && visible && !settled) rafId = requestAnimationFrame(frame);
         }
 
         function start() {
@@ -416,7 +530,23 @@
             if (running) start();
         });
         if (!finePointer && hint) hint.remove(); // telefonda «qimirlating» yozuvi kerak emas
+        wake.push(start);
         start();
+
+        // ASCII: sichqoncha 2.5 s tinch tursa (yoki hali qimirlamagan bo'lsa) portret harflardan yig'iladi
+        var ascii = initAscii(scene);
+        if (ascii) {
+            var IDLE_MS = 2500, bornAt = performance.now();
+            var check = function () {
+                var now = performance.now();
+                var still = !mouse.active || now - mouse.last > IDLE_MS;
+                if (gyro.on) still = false;
+                if (still && visible && running && now - bornAt > 1700) ascii.show();
+                else if (!still) ascii.hide();
+            };
+            setInterval(check, 200);
+            wake.push(function () { if (ascii.on()) ascii.hide(); });
+        }
     }
 
     /* ======================================================================
