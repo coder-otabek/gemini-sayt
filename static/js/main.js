@@ -249,9 +249,10 @@
           • bosh va ko'zlar silliq kuzatadi, tabiiy pirpiratish
        ====================================================================== */
     /* ----------------------------------------------------------------------
-       ASCII portret: sichqoncha tinch turganda avatar sochilgan harflardan
-       yig'iladi; qimirlasa harflar tarqab, asl rasm qaytadi.
-       Yig'ilib bo'lgach canvas qayta chizilmaydi — protsessor bo'sh turadi.
+       ASCII portret: sichqoncha tinch turganda avatar mayda harf va raqamlardan
+       iborat bo'laklardan puzzle kabi yig'iladi; qimirlasa bo'laklar tarqab,
+       asl rasm qaytadi. Yig'ilgach faqat ozgina belgilar «tirik» almashib turadi
+       (butun canvas qayta chizilmaydi — protsessor deyarli bo'sh).
        ---------------------------------------------------------------------- */
     function initAscii(scene) {
         var host = $('.layer--person', scene);
@@ -261,86 +262,121 @@
         cv.className = 'ascii'; cv.setAttribute('aria-hidden', 'true');
         host.appendChild(cv);
         var ctx = cv.getContext('2d');
-        var RAMP = '.:-=+*o#%@', CODE = '{}<>/;=()[]$01';
-        var cells = [], W = 0, H = 0, fs = 0, built = false;
-        var state = 'off', from = 0, start = 0, raf = 0;   // from — joriy holat (0 sochilgan … 1 yig'ilgan)
+        // yorqinlik bo'yicha: siyrak → zich harf/raqamlar
+        var LV = ['il1tj', 'rcvxz7', 'aeosnu235', 'kbdpqh469f', 'ADGOQSUXZ0', 'MWBNHRK8E'];
+        var art = doc.createElement('canvas'), actx = art.getContext('2d');
+        var cells = [], tiles = [], W = 0, H = 0, fs = 0, lh = 0, dpr = 1, font = '', built = false;
+        var state = 'off', from = 0, start = 0, raf = 0, live = 0;   // from — 0 sochilgan … 1 yig'ilgan
 
         function ready() { return imgs.every(function (im) { return im.complete && im.naturalWidth; }); }
+        function pick(lv) { var s = LV[lv]; return s[(Math.random() * s.length) | 0]; }
 
         function build() {
             var r = host.getBoundingClientRect();
             if (!r.width || !ready()) return false;
-            var dpr = Math.min(2, window.devicePixelRatio || 1);
+            dpr = Math.min(2, window.devicePixelRatio || 1);
             W = r.width; H = r.height;
-            cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            var cols = W < 380 ? 52 : 70;
-            fs = W / cols;
-            var lh = fs * 1.18, rows = Math.ceil(H / lh);
+            cv.width = art.width = Math.round(W * dpr); cv.height = art.height = Math.round(H * dpr);
+            var cols = clamp(Math.round(W / (W < 380 ? 4.2 : 4.8)), 70, 170);
+            fs = W / cols; lh = fs * 1.15;
+            var rows = Math.ceil(H / lh);
             var off = doc.createElement('canvas'); off.width = cols; off.height = rows;
             var o = off.getContext('2d');
             imgs.forEach(function (im) { o.drawImage(im, 0, 0, cols, rows); });
             var d;
             try { d = o.getImageData(0, 0, cols, rows).data; } catch (e) { return false; }
+            // qorong'i avatar (qora soch, kapyushon) fonda ko'rinsin: gamma bilan yorqinlashtiramiz
+            var lift = function (v, w) { return Math.min(255, 255 * Math.pow(v / 255, 0.55) * w + 30 | 0); };
+            font = '600 ' + (fs * 1.12).toFixed(2) + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+            actx.setTransform(dpr, 0, 0, dpr, 0, 0); actx.clearRect(0, 0, W, H);
+            actx.font = font; actx.textBaseline = 'top';
             cells = [];
+            var TW = Math.max(4, Math.round(30 / fs)), TH = Math.max(3, Math.round(26 / lh));   // bitta puzzle bo'lagi ~30×26 px
+            var tmap = {};
             for (var y = 0; y < rows; y++) {
                 for (var x = 0; x < cols; x++) {
                     var i = (y * cols + x) * 4;
                     if (d[i + 3] < 70) continue;
                     var lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
-                    var ch = Math.random() < 0.07 ? CODE[(Math.random() * CODE.length) | 0] : RAMP[Math.min(RAMP.length - 1, (Math.pow(lum, 0.6) * RAMP.length) | 0)];
-                    // qorong'i avatar (qora soch, kapyushon) fonda ko'rinsin: gamma bilan yorqinlashtirib, iliq tus beramiz
-                    var lift = function (v, w) { return Math.min(255, 255 * Math.pow(v / 255, 0.55) * w + 34 | 0); };
-                    var col = 'rgb(' + lift(d[i], 1.05) + ',' + lift(d[i + 1], 0.95) + ',' + lift(d[i + 2], 0.85) + ')';
-                    var ang = Math.random() * Math.PI * 2, rad = (0.35 + Math.random() * 0.75) * Math.max(W, H);
-                    cells.push({
-                        x: x * fs, y: y * lh, ch: ch, col: col,
-                        sx: x * fs + Math.cos(ang) * rad, sy: y * lh + Math.sin(ang) * rad,
-                        d: (y / rows) * 0.35 + Math.random() * 0.3   // yuqoridan pastga, tasodifiy kechikish bilan
-                    });
+                    var lv = Math.min(LV.length - 1, (Math.pow(lum, 0.55) * LV.length) | 0);
+                    var col = 'rgb(' + lift(d[i], 1.05) + ',' + lift(d[i + 1], 0.97) + ',' + lift(d[i + 2], 0.9) + ')';
+                    var c = { x: x * fs, y: y * lh, lv: lv, ch: pick(lv), col: col };
+                    cells.push(c);
+                    actx.fillStyle = col; actx.fillText(c.ch, c.x, c.y);
+                    var key = ((x / TW) | 0) + ',' + ((y / TH) | 0);
+                    if (!tmap[key]) tmap[key] = { x: ((x / TW) | 0) * TW * fs, y: ((y / TH) | 0) * TH * lh, w: TW * fs, h: TH * lh };
                 }
             }
-            ctx.font = (fs * 1.08).toFixed(2) + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-            ctx.textBaseline = 'top';
+            var R = Math.max(W, H);
+            tiles = Object.keys(tmap).map(function (k) {
+                var t = tmap[k], ang = Math.random() * Math.PI * 2, rad = (0.25 + Math.random() * 0.8) * R;
+                t.sx = t.x + Math.cos(ang) * rad; t.sy = t.y + Math.sin(ang) * rad;
+                t.rot = (Math.random() - 0.5) * Math.PI * 1.6;          // bo'lak aylanib kelib joyiga «chiq» etib tushadi
+                t.d = Math.random() * 0.5 + (t.y / H) * 0.2;
+                return t;
+            });
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             built = true;
             return true;
         }
 
         function ease(t) { return 1 - Math.pow(1 - t, 3); }
 
-        // p: 0 — hamma harf sochilgan va ko'rinmas, 1 — portret to'liq yig'ilgan
+        // p: 0 — hamma bo'lak sochilgan va ko'rinmas, 1 — portret to'liq yig'ilgan
         function draw(p) {
-            ctx.clearRect(0, 0, W, H);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, cv.width, cv.height);
             if (p <= 0) return;
-            var last = '';
-            for (var n = 0; n < cells.length; n++) {
-                var c = cells[n];
-                var k = p >= 1 ? 1 : Math.max(0, Math.min(1, (p - c.d) / (1 - 0.65)));
+            if (p >= 1) { ctx.drawImage(art, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return; }
+            for (var n = 0; n < tiles.length; n++) {
+                var t = tiles[n];
+                var k = Math.max(0, Math.min(1, (p - t.d) / 0.3));
                 if (k <= 0) continue;
-                var e = ease(k);
-                if (c.col !== last) { ctx.fillStyle = c.col; last = c.col; }
-                ctx.globalAlpha = k < 1 ? Math.min(1, k * 1.6) : 1;
-                ctx.fillText(c.ch, c.sx + (c.x - c.sx) * e, c.sy + (c.y - c.sy) * e);
+                var e = ease(k), s = 0.55 + 0.45 * e;
+                var cx = t.sx + (t.x - t.sx) * e + t.w / 2, cy = t.sy + (t.y - t.sy) * e + t.h / 2;
+                var a = t.rot * (1 - e), cs = Math.cos(a) * s * dpr, sn = Math.sin(a) * s * dpr;
+                ctx.setTransform(cs, sn, -sn, cs, cx * dpr, cy * dpr);
+                ctx.globalAlpha = Math.min(1, k * 2);
+                ctx.drawImage(art, t.x * dpr, t.y * dpr, t.w * dpr, t.h * dpr, -t.w / 2, -t.h / 2, t.w, t.h);
             }
             ctx.globalAlpha = 1;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        // yig'ilgandan keyin: har safar ozgina belgi yangisiga almashadi (faqat o'sha katakcha qayta chiziladi)
+        function shimmer() {
+            if (doc.hidden || !cells.length) return;
+            ctx.font = font; ctx.textBaseline = 'top';
+            var n = Math.max(6, (cells.length * 0.012) | 0);
+            for (var i = 0; i < n; i++) {
+                var c = cells[(Math.random() * cells.length) | 0];
+                c.ch = pick(c.lv);
+                ctx.clearRect(c.x, c.y, fs, lh);
+                ctx.fillStyle = c.col; ctx.fillText(c.ch, c.x, c.y);
+            }
+        }
+        function setLive(on) {
+            if (on && !live) live = setInterval(shimmer, 110);
+            else if (!on && live) { clearInterval(live); live = 0; }
         }
 
         function progress(now) {
-            var t = Math.min(1, (now - start) / (state === 'on' ? 1800 : 520));
+            var t = Math.min(1, (now - start) / (state === 'on' ? 2200 : 600));
             return { t: t, p: state === 'on' ? from + (1 - from) * t : from * (1 - ease(t)) };
         }
 
         function tick(now) {
             raf = 0;
-            var g = progress(now), t = g.t;
+            var g = progress(now);
             draw(g.p);
-            if (t < 1) raf = requestAnimationFrame(tick);
-            else from = state === 'on' ? 1 : 0;   // tugadi: endi qayta chizilmaydi
+            if (g.t < 1) raf = requestAnimationFrame(tick);
+            else { from = state === 'on' ? 1 : 0; setLive(state === 'on'); }
         }
 
         function go(next) {
             if (state === next) return;
             if (next === 'on' && !built && !build()) return;
+            setLive(false);
             // yarim yo'ldagi animatsiya joyidan davom etadi
             if (raf) { cancelAnimationFrame(raf); raf = 0; }
             if (start) from = progress(performance.now()).p;
@@ -351,7 +387,7 @@
 
         function rebuild() {
             built = false;
-            if (state === 'on' && build()) { if (!raf) draw(1); }
+            if (state === 'on' && build() && !raf) draw(1);
         }
         if ('ResizeObserver' in window) new ResizeObserver(function () { clearTimeout(rebuild.t); rebuild.t = setTimeout(rebuild, 200); }).observe(host);
         imgs.forEach(function (im) { if (!im.complete) im.addEventListener('load', function () { built = false; }); });
@@ -400,9 +436,14 @@
         function onOrient(e) {
             if (e.gamma == null || e.beta == null) return;
             if (gyro.base == null) gyro.base = e.beta;
-            gyro.on = true; gyro.t = performance.now(); poke();
             gyro.x = clamp(e.gamma / 25, -1, 1);
             gyro.y = clamp((e.beta - gyro.base) / 25, -1, 1);
+            // sensor tinch turganda ham to'xtovsiz hodisa yuboradi — faqat sezilarli burilishni «harakat» deb hisoblaymiz,
+            // aks holda telefon stolda yotsa ham portret hech qachon harflardan yig'ilmaydi
+            if (gyro.ax == null || Math.abs(e.gamma - gyro.ax) > 3 || Math.abs(e.beta - gyro.ay) > 3) {
+                gyro.ax = e.gamma; gyro.ay = e.beta;
+                gyro.on = true; gyro.t = performance.now(); poke();
+            }
         }
         var gyroBound = false;
         function bindGyro() {
@@ -540,7 +581,7 @@
             var check = function () {
                 var now = performance.now();
                 var still = !mouse.active || now - mouse.last > IDLE_MS;
-                if (gyro.on) still = false;
+                if (gyro.t && now - gyro.t < IDLE_MS) still = false;
                 if (still && visible && running && now - bornAt > 1700) ascii.show();
                 else if (!still) ascii.hide();
             };
