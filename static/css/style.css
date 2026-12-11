@@ -297,10 +297,11 @@ input, textarea { font: inherit; color: inherit; }
 
 /* 3 — odam qatlami: faqat pastdan kesiladi, shuning uchun bosh kartadan chiqib turadi */
 .layer--person { clip-path: inset(-40% -40% 0 -40% round 0 0 var(--radius-lg) var(--radius-lg)); transform-origin: 50% 100%; }
-.person { position: absolute; inset: 0; transition: opacity .45s ease; }
-/* Sichqoncha tinch turganda portret harflardan yig'iladi (canvas), qimirlasa asl rasm qaytadi */
-.ascii { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.scene.is-ascii .person { opacity: 0; transition: opacity .9s ease .15s; }
+.person { position: absolute; inset: 0; transition: opacity 1.1s ease; }
+/* Sichqoncha tinch turganda portret har tomondan uchib kelgan harflardan yig'iladi, ranglar o'zgaradi, so'ng asl rasm qaytadi */
+.ascii { position: absolute; left: -40%; top: -40%; width: 180%; height: 140%; pointer-events: none; opacity: 0; transition: opacity 1s ease; }
+.scene.is-ascii .ascii { opacity: 1; transition: none; }
+.scene.is-ascii .person { opacity: 0; transition: opacity 1.6s ease .3s; }
 .person__body, .person__head-img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .person__body { transform-origin: 50% 100%; animation: breathe-body 4.8s ease-in-out infinite; }
 .person__head { position: absolute; inset: 0; transform-origin: 50% 49%; will-change: transform; } /* aylanish markazi — bo'yin */

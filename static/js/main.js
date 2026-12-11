@@ -249,34 +249,49 @@
           • bosh va ko'zlar silliq kuzatadi, tabiiy pirpiratish
        ====================================================================== */
     /* ----------------------------------------------------------------------
-       ASCII portret: sichqoncha tinch turganda avatar mayda harf va raqamlardan
-       iborat bo'laklardan puzzle kabi yig'iladi; qimirlasa bo'laklar tarqab,
-       asl rasm qaytadi. Yig'ilgach faqat ozgina belgilar «tirik» almashib turadi
-       (butun canvas qayta chizilmaydi — protsessor deyarli bo'sh).
+       ASCII portret: sichqoncha tinch turganda har bir harf/raqam alohida,
+       har tomondan uchib kelib avatarni yig'adi va gologramma bo'lib turaveradi:
+       ozgina belgilar «tirik» almashadi, ko'z pirpiratish ham belgilar bilan
+       chiziladi. Qimirlasa asl rasm qaytadi. Uchish paytida qo'ngan belgilar
+       alohida canvasga bir marta muhrlanadi — har kadrda faqat uchayotganlari chiziladi.
        ---------------------------------------------------------------------- */
     function initAscii(scene) {
         var host = $('.layer--person', scene);
+        var person = $('.person', scene);
         var imgs = $$('.person__body, .person__head-img', scene);
-        if (!host || imgs.length < 2 || reduceMotion) return null;
+        if (!host || !person || imgs.length < 2 || reduceMotion) return null;
         var cv = doc.createElement('canvas');
         cv.className = 'ascii'; cv.setAttribute('aria-hidden', 'true');
         host.appendChild(cv);
         var ctx = cv.getContext('2d');
         // yorqinlik bo'yicha: siyrak → zich harf/raqamlar
         var LV = ['il1tj', 'rcvxz7', 'aeosnu235', 'kbdpqh469f', 'ADGOQSUXZ0', 'MWBNHRK8E'];
-        var art = doc.createElement('canvas'), actx = art.getContext('2d');
-        var cells = [], tiles = [], W = 0, H = 0, fs = 0, lh = 0, dpr = 1, font = '', built = false;
-        var state = 'off', from = 0, start = 0, raf = 0, live = 0;   // from — 0 sochilgan … 1 yig'ilgan
+        var art = doc.createElement('canvas'), actx = art.getContext('2d');     // tayyor portret (rasm o'lchamida)
+        var land = doc.createElement('canvas'), lctx = land.getContext('2d');  // qo'nib bo'lgan belgilar
+        var cells = [], lids = [], W = 0, H = 0, OX = 0, OY = 0, fs = 0, lh = 0, dpr = 1, font = '', built = false;
+        var state = 'off', start = 0, raf = 0, live = 0, shut = false;
+        // canvas qatlamdan chapga/o'ngga/tepaga 40% chiqib turadi (clip-path ham shuncha) — belgilar uzoqdan ko'rinib keladi
+        var PAD = 0.4, GATHER = 3000, FLY = 1300;
 
         function ready() { return imgs.every(function (im) { return im.complete && im.naturalWidth; }); }
         function pick(lv) { var s = LV[lv]; return s[(Math.random() * s.length) | 0]; }
+        // qorong'i avatar (qora soch, kapyushon) fonda ko'rinsin: gamma bilan yorqinlashtiramiz
+        function lift(v, w) { return Math.min(255, 255 * Math.pow(v / 255, 0.55) * w + 30 | 0); }
+        function rgb(r, g, b) { return 'rgb(' + lift(r, 1.05) + ',' + lift(g, 0.97) + ',' + lift(b, 0.9) + ')'; }
+        function hex(s) { var m = /#?([0-9a-f]{6})/i.exec(s || ''); return m ? [0, 2, 4].map(function (i) { return parseInt(m[1].substr(i, 2), 16); }) : [150, 100, 75]; }
+        function boxIn(el) {   // elementning qatlamdagi joyi (transformlarsiz)
+            var x = 0, y = 0, e = el;
+            while (e && e !== host) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+            return e === host ? { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight } : null;
+        }
 
         function build() {
             var r = host.getBoundingClientRect();
             if (!r.width || !ready()) return false;
             dpr = Math.min(2, window.devicePixelRatio || 1);
-            W = r.width; H = r.height;
-            cv.width = art.width = Math.round(W * dpr); cv.height = art.height = Math.round(H * dpr);
+            W = r.width; H = r.height; OX = W * PAD; OY = H * PAD;
+            art.width = Math.round(W * dpr); art.height = Math.round(H * dpr);
+            cv.width = land.width = Math.round((W + 2 * OX) * dpr); cv.height = land.height = Math.round((H + OY) * dpr);
             var cols = clamp(Math.round(W / (W < 380 ? 4.2 : 4.8)), 70, 170);
             fs = W / cols; lh = fs * 1.15;
             var rows = Math.ceil(H / lh);
@@ -285,113 +300,166 @@
             imgs.forEach(function (im) { o.drawImage(im, 0, 0, cols, rows); });
             var d;
             try { d = o.getImageData(0, 0, cols, rows).data; } catch (e) { return false; }
-            // qorong'i avatar (qora soch, kapyushon) fonda ko'rinsin: gamma bilan yorqinlashtiramiz
-            var lift = function (v, w) { return Math.min(255, 255 * Math.pow(v / 255, 0.55) * w + 30 | 0); };
             font = '600 ' + (fs * 1.12).toFixed(2) + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
             actx.setTransform(dpr, 0, 0, dpr, 0, 0); actx.clearRect(0, 0, W, H);
             actx.font = font; actx.textBaseline = 'top';
             cells = [];
-            var TW = Math.max(4, Math.round(30 / fs)), TH = Math.max(3, Math.round(26 / lh));   // bitta puzzle bo'lagi ~30×26 px
-            var tmap = {};
+            var grid = [], cx0 = W / 2, cy0 = H / 2, R = Math.hypot(cx0 + OX, cy0 + OY);
+            function mk(x, y, lv, col) {
+                // har bir belgi o'z yo'nalishidan: ramka chetidan tashqaridagi tasodifiy nuqta, ozgina egri yo'l bilan
+                var ang = Math.random() * Math.PI * 2, rad = R * (0.85 + Math.random() * 0.5);
+                var c = {
+                    x: x * fs, y: y * lh, lv: lv, ch: pick(lv), col: col,
+                    sx: cx0 + Math.cos(ang) * rad, sy: cy0 + Math.sin(ang) * rad,
+                    bend: (Math.random() - 0.5) * R * 0.5,
+                    d: Math.random() * (GATHER - FLY), in: false, lid: null
+                };
+                cells.push(c);
+                actx.fillStyle = col; actx.fillText(c.ch, c.x, c.y);
+                return c;
+            }
             for (var y = 0; y < rows; y++) {
                 for (var x = 0; x < cols; x++) {
                     var i = (y * cols + x) * 4;
                     if (d[i + 3] < 70) continue;
                     var lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
                     var lv = Math.min(LV.length - 1, (Math.pow(lum, 0.55) * LV.length) | 0);
-                    var col = 'rgb(' + lift(d[i], 1.05) + ',' + lift(d[i + 1], 0.97) + ',' + lift(d[i + 2], 0.9) + ')';
-                    var c = { x: x * fs, y: y * lh, lv: lv, ch: pick(lv), col: col };
-                    cells.push(c);
-                    actx.fillStyle = col; actx.fillText(c.ch, c.x, c.y);
-                    var key = ((x / TW) | 0) + ',' + ((y / TH) | 0);
-                    if (!tmap[key]) tmap[key] = { x: ((x / TW) | 0) * TW * fs, y: ((y / TH) | 0) * TH * lh, w: TW * fs, h: TH * lh };
+                    grid[y * cols + x] = mk(x, y, lv, rgb(d[i], d[i + 1], d[i + 2]));
                 }
             }
-            var R = Math.max(W, H);
-            tiles = Object.keys(tmap).map(function (k) {
-                var t = tmap[k], ang = Math.random() * Math.PI * 2, rad = (0.25 + Math.random() * 0.8) * R;
-                t.sx = t.x + Math.cos(ang) * rad; t.sy = t.y + Math.sin(ang) * rad;
-                t.rot = (Math.random() - 0.5) * Math.PI * 1.6;          // bo'lak aylanib kelib joyiga «chiq» etib tushadi
-                t.d = Math.random() * 0.5 + (t.y / H) * 0.2;
-                return t;
+            // ko'z: rasmda ko'z o'rni bo'sh (oq qismi va qorachiq CSS qatlamida) — ularni ham belgilar bilan chizamiz
+            $$('.eye-slot', person).forEach(function (el) {
+                var b = boxIn(el);
+                if (!b || !b.w) return;
+                var cs = getComputedStyle(el), pc = function (v) { return (parseFloat(cs.getPropertyValue(v)) || 50) / 100; };
+                var ix = b.x + b.w * pc('--cx'), iy = b.y + b.h * pc('--cy'), ir = b.w * pc('--iris') / 2;
+                var mx = b.x + b.w / 2, my = b.y + b.h / 2;
+                for (var gy = Math.floor(b.y / lh); gy <= Math.ceil((b.y + b.h) / lh); gy++) {
+                    for (var gx = Math.floor(b.x / fs); gx <= Math.ceil((b.x + b.w) / fs); gx++) {
+                        var px = (gx + 0.5) * fs, py = (gy + 0.5) * lh;
+                        var ex = (px - mx) / (b.w / 2), ey = (py - my) / (b.h / 2);
+                        if (gx < 0 || gy < 0 || gx >= cols || gy >= rows || ex * ex + ey * ey > 1.05) continue;
+                        var r2 = Math.hypot(px - ix, py - iy), t = (py - b.y) / b.h, lv2, rc;
+                        if (r2 < ir * 0.45) { lv2 = 4; rc = [12, 8, 6]; }                    // qorachiq
+                        else if (r2 < ir * 1.1) { lv2 = 4; rc = [91, 59, 38]; }             // rangdor parda
+                        else { lv2 = 5; rc = [244, 236, 230]; }                             // oq qismi
+                        if (t < 0.22) rc = rc.map(function (v) { return v * 0.45; });      // yuqori qovoq soyasi
+                        var col2 = rgb(rc[0], rc[1], rc[2]), old2 = grid[gy * cols + gx];
+                        if (old2) { old2.lv = lv2; old2.ch = pick(lv2); old2.col = col2; actx.clearRect(old2.x, old2.y, fs, lh); actx.fillStyle = col2; actx.fillText(old2.ch, old2.x, old2.y); }
+                        else grid[gy * cols + gx] = mk(gx, gy, lv2, col2);
+                    }
+                }
             });
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            // ko'z qovoqlari: .eye-cover ellipsi ichidagi belgilar pirpiratganda qovoq rangiga o'tadi
+            lids = [];
+            $$('.eye-cover', person).forEach(function (el) {
+                var b = boxIn(el);
+                if (!b || !b.w) return;
+                var cs = getComputedStyle(el);
+                var stops = ['--lid-top', '--lid-mid', '--lid-low'].map(function (v) { return hex(cs.getPropertyValue(v)); });
+                var mx = b.x + b.w / 2, my = b.y + b.h / 2;
+                cells.forEach(function (c) {
+                    var dx = (c.x + fs / 2 - mx) / (b.w / 2), dy = (c.y + lh / 2 - my) / (b.h / 2);
+                    if (dx * dx + dy * dy > 1) return;
+                    var t = clamp((c.y + lh / 2 - b.y) / b.h, 0, 1), a = stops[t < 0.5 ? 0 : 1], z = stops[t < 0.5 ? 1 : 2], k = (t < 0.5 ? t : t - 0.5) * 2;
+                    c.lid = rgb(a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k, a[2] + (z[2] - a[2]) * k);
+                    lids.push(c);
+                });
+            });
             built = true;
             return true;
         }
 
         function ease(t) { return 1 - Math.pow(1 - t, 3); }
 
-        // p: 0 — hamma bo'lak sochilgan va ko'rinmas, 1 — portret to'liq yig'ilgan
-        function draw(p) {
+        // uchish: qo'nganlari land'ga bir marta muhrlanadi, uchayotganlari art'dan nusxa olinib chiziladi
+        function drawGather(el) {
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, cv.width, cv.height);
-            if (p <= 0) return;
-            if (p >= 1) { ctx.drawImage(art, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return; }
-            for (var n = 0; n < tiles.length; n++) {
-                var t = tiles[n];
-                var k = Math.max(0, Math.min(1, (p - t.d) / 0.3));
+            var fw = fs * dpr, fh = lh * dpr, n, c, k;
+            for (n = 0; n < cells.length; n++) {
+                c = cells[n];
+                if (!c.in && el - c.d >= FLY) { c.in = true; lctx.drawImage(art, c.x * dpr, c.y * dpr, fw, fh, (c.x + OX) * dpr, (c.y + OY) * dpr, fw, fh); }
+            }
+            ctx.drawImage(land, 0, 0);
+            for (n = 0; n < cells.length; n++) {
+                c = cells[n];
+                if (c.in) continue;
+                k = (el - c.d) / FLY;
                 if (k <= 0) continue;
-                var e = ease(k), s = 0.55 + 0.45 * e;
-                var cx = t.sx + (t.x - t.sx) * e + t.w / 2, cy = t.sy + (t.y - t.sy) * e + t.h / 2;
-                var a = t.rot * (1 - e), cs = Math.cos(a) * s * dpr, sn = Math.sin(a) * s * dpr;
-                ctx.setTransform(cs, sn, -sn, cs, cx * dpr, cy * dpr);
-                ctx.globalAlpha = Math.min(1, k * 2);
-                ctx.drawImage(art, t.x * dpr, t.y * dpr, t.w * dpr, t.h * dpr, -t.w / 2, -t.h / 2, t.w, t.h);
+                var e = ease(k), dx = c.x - c.sx, dy = c.y - c.sy, len = Math.hypot(dx, dy) || 1;
+                var b = Math.sin(Math.PI * e) * c.bend;                          // yo'l yoysimon bo'lsin
+                var px = c.sx + dx * e - dy / len * b, py = c.sy + dy * e + dx / len * b;
+                ctx.globalAlpha = Math.min(1, k * 3);
+                ctx.drawImage(art, c.x * dpr, c.y * dpr, fw, fh, (px + OX) * dpr, (py + OY) * dpr, fw, fh);
             }
             ctx.globalAlpha = 1;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
 
-        // yig'ilgandan keyin: har safar ozgina belgi yangisiga almashadi (faqat o'sha katakcha qayta chiziladi)
+        // yig'ilgan holat: bitta katakchani qayta chizish (qovoq yopiq bo'lsa ko'z belgisi qovoq rangida)
+        function paint(c) {
+            ctx.clearRect(c.x, c.y, fs, lh);
+            ctx.fillStyle = shut && c.lid ? c.lid : c.col;
+            ctx.fillText(shut && c.lid ? LV[4][(Math.random() * LV[4].length) | 0] : c.ch, c.x, c.y);
+        }
+        function settle() {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            ctx.drawImage(land, 0, 0);
+            ctx.setTransform(dpr, 0, 0, dpr, OX * dpr, OY * dpr);
+            ctx.font = font; ctx.textBaseline = 'top';
+            blink();
+        }
+        // har safar ozgina belgi yangisiga almashadi (faqat o'sha katakcha qayta chiziladi)
         function shimmer() {
             if (doc.hidden || !cells.length) return;
-            ctx.font = font; ctx.textBaseline = 'top';
-            var n = Math.max(6, (cells.length * 0.012) | 0);
-            for (var i = 0; i < n; i++) {
+            for (var i = 0, n = Math.max(6, (cells.length * 0.012) | 0); i < n; i++) {
                 var c = cells[(Math.random() * cells.length) | 0];
                 c.ch = pick(c.lv);
-                ctx.clearRect(c.x, c.y, fs, lh);
-                ctx.fillStyle = c.col; ctx.fillText(c.ch, c.x, c.y);
+                paint(c);
             }
         }
-        function setLive(on) {
-            if (on && !live) live = setInterval(shimmer, 110);
-            else if (!on && live) { clearInterval(live); live = 0; }
+        function blink() {
+            var now = person.classList.contains('is-blink');
+            if (state !== 'on' || now === shut) return;
+            shut = now;
+            lids.forEach(paint);
         }
-
-        function progress(now) {
-            var t = Math.min(1, (now - start) / (state === 'on' ? 2200 : 600));
-            return { t: t, p: state === 'on' ? from + (1 - from) * t : from * (1 - ease(t)) };
-        }
+        if ('MutationObserver' in window) new MutationObserver(blink).observe(person, { attributes: true, attributeFilter: ['class'] });
 
         function tick(now) {
             raf = 0;
-            var g = progress(now);
-            draw(g.p);
-            if (g.t < 1) raf = requestAnimationFrame(tick);
-            else { from = state === 'on' ? 1 : 0; setLive(state === 'on'); }
+            var el = now - start;
+            if (el < GATHER) { drawGather(el); raf = requestAnimationFrame(tick); return; }
+            drawGather(GATHER + FLY);                     // oxirgi belgilar ham joyiga muhrlansin
+            state = 'on'; shut = false;
+            settle();
+            live = setInterval(shimmer, 110);
         }
 
-        function go(next) {
-            if (state === next) return;
-            if (next === 'on' && !built && !build()) return;
-            setLive(false);
-            // yarim yo'ldagi animatsiya joyidan davom etadi
-            if (raf) { cancelAnimationFrame(raf); raf = 0; }
-            if (start) from = progress(performance.now()).p;
-            state = next; start = performance.now();
-            scene.classList.toggle('is-ascii', next === 'on');
+        function show() {
+            if (state !== 'off') return;
+            if (!built && !build()) return;
+            cells.forEach(function (c) { c.in = false; });
+            lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.clearRect(0, 0, land.width, land.height);
+            state = 'gather'; start = performance.now();
+            scene.classList.add('is-ascii');
             raf = requestAnimationFrame(tick);
         }
 
-        function rebuild() {
-            built = false;
-            if (state === 'on' && build() && !raf) draw(1);
+        function hide() {
+            if (state === 'off') return;
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
+            if (live) { clearInterval(live); live = 0; }
+            state = 'off';
+            scene.classList.remove('is-ascii');           // canvas CSS orqali so'nadi, asl rasm qaytadi
         }
-        if ('ResizeObserver' in window) new ResizeObserver(function () { clearTimeout(rebuild.t); rebuild.t = setTimeout(rebuild, 200); }).observe(host);
+
+        if ('ResizeObserver' in window) new ResizeObserver(function () {
+            clearTimeout(build.t); build.t = setTimeout(function () { hide(); built = false; }, 200);
+        }).observe(host);
         imgs.forEach(function (im) { if (!im.complete) im.addEventListener('load', function () { built = false; }); });
-        return { show: function () { go('on'); }, hide: function () { go('off'); }, on: function () { return state === 'on'; } };
+        return { show: show, hide: hide, on: function () { return state !== 'off'; } };
     }
 
     function initScene() {
